@@ -6,7 +6,7 @@ import {
 } from '@nestjs/microservices';
 import { fileURLToPath } from 'node:url';
 
-export type GrpcPackage = 'payment';
+export type GrpcPackage = 'command' | 'payment';
 
 const PROTO_DIR = fileURLToPath(new URL('../proto/', import.meta.url));
 
