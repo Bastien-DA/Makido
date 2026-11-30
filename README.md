@@ -40,6 +40,8 @@ Makido est composé de plusieurs briques fonctionnant en synergie pour assurer l
 
 ### Applications Frontend
 
+Toutes les interfaces frontend sont regroupées dans une seule application React/Vite, la SPA `apps/spa`.
+
 | Composant | Stack technique | Responsabilité |
 | :--- | :--- | :--- |
 | **Borne de commande** | ![React](https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black) | Consultation du catalogue, composition et validation des commandes. |
@@ -162,7 +164,7 @@ L'interface cuisine utilise SSE pour recevoir les évolutions de la file de comm
 
 ```mermaid
 flowchart TB
-    subgraph FRONT["Applications React"]
+    subgraph FRONT["SPA React"]
         BORNE["Borne de commande"]
         CUISINE["Interface cuisine"]
     end
@@ -237,7 +239,7 @@ Le projet suit une organisation **Monorepo** regroupant les applications, les pa
  ┃ ┃ ┣ 📂 ms-ticket            # 🧾 Génération des tickets
  ┃ ┃ ┗ 📂 ms-export-comptable  # 📊 Exports et Runner
  ┃ ┃
- ┃ ┗ 📂 front                    # 🖥️ Application React
+ ┃ ┗ 📂 spa                      # 🖥️ SPA React : accueil, borne et cuisine
  ┃
  ┣ 📂 docs                       # 📚 Documentation
  ┃ ┣ 📜 architecture.md
@@ -342,7 +344,7 @@ pnpm install
 
 ### Application SPA
 
-L'application React/Vite se trouve dans `apps/spa`. Pour la lancer depuis la racine :
+L'application React/Vite regroupe tous les frontends dans `apps/spa` et utilise Tailwind CSS pour les styles. Le reset Preflight de Tailwind est désactivé afin de préserver les styles existants. Pour la lancer depuis la racine :
 
 ```bash
 pnpm --filter @makido/spa dev

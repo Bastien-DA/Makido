@@ -1,3 +1,7 @@
+@layer theme, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+
 :root {
   font-family: system-ui, sans-serif;
   color: #242424;
@@ -18,12 +22,6 @@ main {
   margin: 0 auto;
   max-width: 48rem;
   padding: 1.5rem;
-}
-
-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem;
 }
 
 a {

@@ -8,7 +8,10 @@ export function App() {
   return (
     <>
       <header>
-        <nav aria-label="Navigation principale">
+        <nav
+          aria-label="Navigation principale"
+          className="flex flex-wrap gap-6"
+        >
           <NavLink to="/" end>
             Accueil
           </NavLink>
