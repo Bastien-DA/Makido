@@ -1,7 +1,10 @@
+import type { TicketLine } from '@makido/contracts';
+
 import { Injectable, Logger } from '@nestjs/common';
 
-import { TicketGrpcClient } from '../../../../core/grpc/index.js';
 import type { Order } from '../../entities/order.entity.js';
+
+import { TicketGrpcClient } from '../../../../core/grpc/index.js';
 
 /**
  * Service orchestrant les appels aux services externes (Ticket, etc.)
@@ -19,11 +22,32 @@ export class DownstreamService {
    */
   async createTicket(order: Order): Promise<void> {
     try {
+      const items = order.items.map(
+        ({ name, quantity, unitPrice, customizations }): TicketLine => {
+          if (
+            !Number.isInteger(unitPrice) ||
+            unitPrice < 0 ||
+            unitPrice > 2 ** 31 - 1
+          ) {
+            throw new Error(
+              `Order line "${name}" has no valid int32 unit price for the ticket contract`,
+            );
+          }
+
+          return {
+            name,
+            quantity,
+            unitPrice,
+            customizations,
+          };
+        },
+      );
+
       await this.ticketClient.createTicket({
         reference: order.reference,
         createdAtUtc: order.createdAt.toISOString(),
         shortReference: order.shortReference,
-        items: order.items,
+        items,
         idempotencyKey: order.id,
       });
     } catch (error) {

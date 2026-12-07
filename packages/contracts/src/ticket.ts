@@ -3,17 +3,27 @@ import type { Observable } from 'rxjs';
 // TypeScript mirror of proto/ticket.proto (fields in camelCase, see the loader options)
 export const TICKET_SERVICE = 'TicketService';
 
-export interface OrderLine {
-  label: string;
+export interface TicketCustomization {
+  groupName: string;
+  optionName: string;
   quantity: number;
-  /** In cents: 12.50 EUR is 1250 */
+  includedQuantity: number;
+}
+
+export interface TicketLine {
+  name: string;
+  quantity: number;
+  /** In cents: 12.50 EUR is 1250; encoded as an int32 by the proto. */
   unitPrice: number;
+  customizations: TicketCustomization[];
 }
 
 export interface CreateTicketRequest {
-  lines: OrderLine[];
-  /** Letters, digits, _ and - only: it is also the PDF object key */
-  orderId: string;
+  reference: string;
+  createdAtUtc: string;
+  shortReference: string;
+  items: TicketLine[];
+  idempotencyKey: string;
 }
 
 export interface Ticket {
@@ -33,7 +43,6 @@ export interface GetTicketRequest {
 }
 
 export interface GetTicketResponse {
-  pdf: Uint8Array;
   ticket: Ticket;
 }
 

@@ -15,19 +15,19 @@ message TicketCustomization {
 }
 
 message TicketLine {
-  string name = 2;
-  uint32 quantity = 3;
-  repeated TicketCustomization customizations = 5;
+  string name = 1;
+  uint32 quantity = 2;
   int32 unit_price = 3;
+  repeated TicketCustomization customizations = 4;
 }
 
 message CreateTicketRequest {
+  string reference = 1;
   string createdAtUtc = 2;
   string shortReference = 3;
   repeated TicketLine items = 4;
   string idempotencyKey = 5;
 }
-  string reference = 1;
 
 message Ticket {
   string id = 1;

@@ -37,9 +37,9 @@ export class TicketController {
   @GrpcMethod(TICKET_SERVICE, 'GetTicket')
   async getTicket({ id }: GetTicketRequest): Promise<GetTicketResponse> {
     try {
-      const { pdf, ticket } = await this.service.getTicket(id);
+      const ticket = await this.service.getTicket(id);
 
-      return { pdf, ticket: toDto(ticket) };
+      return { ticket: toDto(ticket) };
     } catch (error) {
       throw toRpcError(error);
     }

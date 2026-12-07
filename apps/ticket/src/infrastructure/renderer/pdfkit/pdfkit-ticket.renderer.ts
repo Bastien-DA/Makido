@@ -13,14 +13,15 @@ const LINE_HEIGHT = 14;
 const CONTENT_WIDTH = WIDTH - 2 * MARGIN;
 const PRICE_WIDTH = 60;
 
-// ponytail: fixed layout for the generic order, no legal mentions (VAT,
-// address...): redo it once the MS Commande contract and the content are known
+// Fixed receipt layout; legal details such as VAT and address are not included.
 @Injectable()
 export class PdfkitTicketRenderer extends TicketRenderer {
   render(order: Order): Promise<Buffer> {
-    // Header, total and margins around the lines. A label long enough to wrap
-    // pushes the end onto a second page
-    const height = 2 * MARGIN + LINE_HEIGHT * (order.lines.length + 7);
+    const lineCount = order.items.reduce(
+      (count, item) => count + 1 + item.customizations.length,
+      0,
+    );
+    const height = 2 * MARGIN + LINE_HEIGHT * (lineCount + 9);
     const doc = new PDFDocument({ margin: MARGIN, size: [WIDTH, height] });
     const pdf = buffer(doc);
 
@@ -28,14 +29,26 @@ export class PdfkitTicketRenderer extends TicketRenderer {
     doc
       .font('Helvetica')
       .fontSize(9)
-      .text(`Commande ${order.orderId}`, { align: 'center' })
-      .text(new Date().toLocaleString('fr-FR'), { align: 'center' })
+      .text(`Commande ${order.shortReference}`, { align: 'center' })
+      .text(`Référence ${order.reference}`, { align: 'center' })
+      .text(new Date(order.createdAtUtc).toLocaleString('fr-FR'), {
+        align: 'center',
+      })
       .moveDown();
 
     let total = 0;
-    for (const { label, quantity, unitPrice } of order.lines) {
+    for (const { name, quantity, unitPrice, customizations } of order.items) {
       total += quantity * unitPrice;
-      row(doc, `${quantity} x ${label}`, euros(quantity * unitPrice));
+      doc.font('Helvetica').fontSize(9);
+      row(doc, `${quantity} x ${name}`, euros(quantity * unitPrice));
+      doc.font('Helvetica').fontSize(8);
+      for (const customization of customizations) {
+        row(
+          doc,
+          `  ${customization.groupName}: ${customization.quantity} x ${customization.optionName}`,
+          '',
+        );
+      }
     }
 
     doc.moveDown(0.5).font('Helvetica-Bold');

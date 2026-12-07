@@ -52,6 +52,7 @@ describe('order pricing', () => {
   it('charges only extras and snapshots the ingredients and customizations', () => {
     const result = priceLine(article, line);
     expect(result.totalCents).toBe(2500);
+    expect(result.snapshot.unitPrice).toBe(1250);
     expect(result.snapshot.ingredients).toEqual(['riz', 'saumon']);
     expect(result.snapshot.customizations).toHaveLength(2);
   });

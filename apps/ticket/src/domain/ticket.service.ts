@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import type { Order, Ticket, TicketWithPdf } from './ticket.js';
+import type { Order, Ticket } from './ticket.js';
 
 import { TicketRenderer } from './ports/ticket.renderer.js';
 import { TicketRepository } from './ports/ticket.repository.js';
@@ -22,49 +22,156 @@ export class TicketService {
   async createTicket(request: Order): Promise<Ticket> {
     const order = validate(request);
 
-    const existing = await this.tickets.findByOrderId(order.orderId);
+    const existing = await this.tickets.findByOrderId(order.idempotencyKey);
     if (existing) return existing;
 
     // The PDF is stored before the ticket is saved: a ticket never points to a
     // missing file. Keyed by order, a retry after a crash overwrites the same
     // file instead of leaving an orphan
-    const s3Key = `${order.orderId}.pdf`;
+    const s3Key = `${order.idempotencyKey}.pdf`;
     await this.storage.save(s3Key, await this.renderer.render(order));
 
-    return this.tickets.createOnce({ orderId: order.orderId, s3Key });
+    return this.tickets.createOnce({
+      orderId: order.idempotencyKey,
+      s3Key,
+    });
   }
 
-  async getTicket(id: string): Promise<TicketWithPdf> {
+  async getTicket(id: string): Promise<Ticket> {
     const ticket = await this.tickets.findById(id);
     if (!ticket) throw new TicketNotFoundError(`Ticket ${id} not found`);
 
-    return { pdf: await this.storage.read(ticket.s3Key), ticket };
+    return ticket;
   }
 }
 
-function validate({ lines, orderId }: Order): Order {
-  const cleanOrderId = orderId.trim();
+function validate(request: unknown): Order {
+  if (!isRecord(request)) {
+    throw new InvalidTicketError('ticket request is required');
+  }
+
+  const { reference, createdAtUtc, shortReference, items, idempotencyKey } =
+    request;
+  const cleanIdempotencyKey =
+    typeof idempotencyKey === 'string' ? idempotencyKey.trim() : '';
   // Also the object key in S3: nothing that could act as a path
-  if (!/^[\w-]+$/.test(cleanOrderId)) {
+  if (!/^[\w-]+$/.test(cleanIdempotencyKey)) {
     throw new InvalidTicketError(
-      'orderId is required and may only contain letters, digits, _ and -',
+      'idempotencyKey is required and may only contain letters, digits, _ and -',
     );
   }
 
-  if (lines.length === 0) throw new InvalidTicketError('lines are required');
+  if (typeof reference !== 'string' || reference.trim().length === 0) {
+    throw new InvalidTicketError('reference is required');
+  }
+  if (
+    typeof shortReference !== 'string' ||
+    shortReference.trim().length === 0
+  ) {
+    throw new InvalidTicketError('shortReference is required');
+  }
+  if (typeof createdAtUtc !== 'string') {
+    throw new InvalidTicketError('createdAtUtc must be a valid UTC timestamp');
+  }
+  const createdAt = new Date(createdAtUtc);
+  if (
+    Number.isNaN(createdAt.getTime()) ||
+    createdAt.toISOString() !== createdAtUtc
+  ) {
+    throw new InvalidTicketError('createdAtUtc must be a valid UTC timestamp');
+  }
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new InvalidTicketError('items are required');
+  }
 
-  const cleanLines = lines.map(({ label, quantity, unitPrice }) => {
-    const cleanLabel = label.trim();
-    if (!cleanLabel) throw new InvalidTicketError('label is required');
-    if (!Number.isInteger(quantity) || quantity <= 0) {
-      throw new InvalidTicketError('quantity must be a positive integer');
-    }
-    if (!Number.isInteger(unitPrice) || unitPrice < 0) {
-      throw new InvalidTicketError('unitPrice must be a number of cents');
+  const cleanItems = items.map((item) => {
+    if (!isRecord(item)) {
+      throw new InvalidTicketError('item is invalid');
     }
 
-    return { label: cleanLabel, quantity, unitPrice };
+    const { name, quantity, unitPrice, customizations } = item;
+    const cleanName = typeof name === 'string' ? name.trim() : '';
+    if (!cleanName) throw new InvalidTicketError('item name is required');
+    if (
+      typeof quantity !== 'number' ||
+      !Number.isInteger(quantity) ||
+      quantity <= 0 ||
+      quantity > 2 ** 32 - 1
+    ) {
+      throw new InvalidTicketError('quantity must be a positive uint32');
+    }
+    if (
+      typeof unitPrice !== 'number' ||
+      !Number.isInteger(unitPrice) ||
+      unitPrice < 0 ||
+      unitPrice > 2 ** 31 - 1
+    ) {
+      throw new InvalidTicketError(
+        'unitPrice must be a non-negative int32 number of cents',
+      );
+    }
+    if (!Array.isArray(customizations)) {
+      throw new InvalidTicketError('customizations must be an array');
+    }
+
+    return {
+      name: cleanName,
+      quantity,
+      unitPrice,
+      customizations: customizations.map((customization) => {
+        if (!isRecord(customization)) {
+          throw new InvalidTicketError('customization is invalid');
+        }
+
+        const {
+          groupName,
+          optionName,
+          quantity: customizationQuantity,
+          includedQuantity,
+        } = customization;
+        const cleanGroupName =
+          typeof groupName === 'string' ? groupName.trim() : '';
+        const cleanOptionName =
+          typeof optionName === 'string' ? optionName.trim() : '';
+        if (!cleanGroupName || !cleanOptionName) {
+          throw new InvalidTicketError(
+            'customization groupName and optionName are required',
+          );
+        }
+        if (
+          typeof customizationQuantity !== 'number' ||
+          !Number.isInteger(customizationQuantity) ||
+          customizationQuantity <= 0 ||
+          customizationQuantity > 2 ** 32 - 1 ||
+          typeof includedQuantity !== 'number' ||
+          !Number.isInteger(includedQuantity) ||
+          includedQuantity < 0 ||
+          includedQuantity > customizationQuantity
+        ) {
+          throw new InvalidTicketError(
+            'customization quantities must be valid uint32 values',
+          );
+        }
+
+        return {
+          groupName: cleanGroupName,
+          optionName: cleanOptionName,
+          quantity: customizationQuantity,
+          includedQuantity,
+        };
+      }),
+    };
   });
 
-  return { lines: cleanLines, orderId: cleanOrderId };
+  return {
+    reference: reference.trim(),
+    createdAtUtc,
+    shortReference: shortReference.trim(),
+    items: cleanItems,
+    idempotencyKey: cleanIdempotencyKey,
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
