@@ -1,19 +1,20 @@
+import type { Metadata } from '@grpc/grpc-js';
+import type {
+  CreateTicketRequest,
+  CreateTicketResponse,
+  GetTicketRequest,
+  GetTicketResponse,
+} from '@makido/contracts';
 import type { Observable } from 'rxjs';
 
 /** Commande service gRPC interface */
-export interface ICommandeGrpcService {
-  // Add your Commande service methods here
-  // Example:
-  // createOrder(request: CreateOrderRequest): Observable<CreateOrderResponse>;
-}
+export type ICommandeGrpcService = object;
 
 /** Ticket service gRPC interface */
 export interface ITicketGrpcService {
-  createTicket(request: {
-    reference: string;
-    createdAtUtc: string;
-    shortReference: string;
-    items: unknown;
-    idempotencyKey: string;
-  }): Observable<object>;
+  createTicket(
+    request: CreateTicketRequest,
+    metadata?: Metadata,
+  ): Observable<CreateTicketResponse>;
+  getTicket(request: GetTicketRequest): Observable<GetTicketResponse>;
 }

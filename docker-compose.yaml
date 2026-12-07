@@ -1,6 +1,7 @@
 include:
   - apps/command/docker-compose.yml
 
+services:
   payment-db:
     image: mongo:8
     ports: ['${PAYMENT_DB_PORT:-27018}:27017']
@@ -9,5 +10,38 @@ include:
       # Fixtures, run by the image on the first start only (empty volume)
       - ./apps/payment/fixtures:/docker-entrypoint-initdb.d:ro
 
+  ticket-db:
+    image: mongo:8
+    ports: ['${TICKET_DB_PORT:-27019}:27017']
+    volumes:
+      - ticket-db:/data/db
+
+  # S3-compatible server for the ticket PDFs. Same credentials as the ticket
+  # service, local only
+  ticket-s3:
+    image: rustfs/rustfs:1.0.7
+    ports:
+      - '${TICKET_S3_PORT:-9000}:9000'
+      # Web console, to browse the bucket
+      - '${TICKET_S3_CONSOLE_PORT:-9001}:9001'
+    environment:
+      RUSTFS_ACCESS_KEY: ${AWS_ACCESS_KEY_ID:-makido-local}
+      RUSTFS_SECRET_KEY: ${AWS_SECRET_ACCESS_KEY:-makido-local-secret}
+      RUSTFS_CONSOLE_ENABLE: 'true'
+      # The image creates the buckets of buckets.json once the server is up
+      RUSTFS_BOOTSTRAP_ENDPOINT: http://localhost:9000
+    configs:
+      - source: ticket-buckets
+        target: /etc/rustfs/bootstrap/buckets.json
+    volumes:
+      - ticket-s3:/data
+
+configs:
+  ticket-buckets:
+    content: '["${TICKET_S3_BUCKET:-tickets}"]'
+
 volumes:
   pgdata:
+  payment-db:
+  ticket-db:
+  ticket-s3:
