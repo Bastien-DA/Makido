@@ -1,6 +1,6 @@
 import { credentials } from '@grpc/grpc-js';
 import { grpcOptions } from '@makido/contracts/grpc';
-import { Module } from '@nestjs/common';
+import { Global, Module } from '@nestjs/common';
 import { ClientsModule } from '@nestjs/microservices';
 import { existsSync, readFileSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
@@ -13,6 +13,7 @@ const grpcUrl = process.env.COMMAND_GRPC_URL ?? 'localhost:50051';
 const grpcClientOptions = grpcOptions('command', grpcUrl);
 const grpcCredentials = commandClientCredentials();
 
+@Global()
 @Module({
   imports: [
     ClientsModule.register([

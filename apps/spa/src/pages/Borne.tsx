@@ -84,7 +84,7 @@ export function Borne() {
       };
       sessionStorage.setItem(pendingOrderKey, JSON.stringify({ cart, request }));
       setPending(request);
-      const response = await fetch(`${gatewayUrl}/orders/finalize`, {
+      const response = await fetch(`${gatewayUrl}/command/finalize`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(request),

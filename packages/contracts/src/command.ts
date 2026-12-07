@@ -2,13 +2,16 @@ import type { Observable } from 'rxjs';
 
 export const COMMAND_SERVICE = 'CommandService';
 
-export type ArticleCategory =
-  | 'BURGER'
-  | 'DESSERT'
-  | 'DRINK'
-  | 'MENU'
-  | 'SAUCE'
-  | 'SIDE'
+export enum ArticleCategoryEnum {
+  BURGER = 'BURGER',
+  DESSERT = 'DESSERT',
+  DRINK = 'DRINK',
+  MENU = 'MENU',
+  SAUCE = 'SAUCE',
+  SIDE = 'SIDE',
+}
+
+export type ArticleCategory = `${ArticleCategoryEnum}`;
 
 export interface ArticleCustomizationOption {
   id: string;
@@ -95,5 +98,7 @@ export interface CommandServiceClient {
   updateArticleAvailability(
     request: UpdateArticleAvailabilityRequest,
   ): Observable<Article>;
-  removeArticle(request: FindArticleByIdRequest): Observable<RemoveArticleResponse>;
+  removeArticle(
+    request: FindArticleByIdRequest,
+  ): Observable<RemoveArticleResponse>;
 }
