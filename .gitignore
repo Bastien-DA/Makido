@@ -1,8 +1,10 @@
 node_modules/
+apps/command/certs/
 dist/
 .env
 *.log
 .DS_Store
 .idea
-.github/skills/
-.github/agents/
+.github/agents
+docs/RESTE_A_FAIRE.md
+.github/skills
