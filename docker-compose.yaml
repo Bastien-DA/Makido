@@ -1,6 +1,5 @@
-name: makido
-
-services:
+include:
+  - apps/command/docker-compose.yml
 
   payment-db:
     image: mongo:8
@@ -11,4 +10,4 @@ services:
       - ./apps/payment/fixtures:/docker-entrypoint-initdb.d:ro
 
 volumes:
-  payment-db:
+  pgdata:
