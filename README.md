@@ -350,9 +350,7 @@ L'application React/Vite regroupe tous les frontends dans `apps/spa` et utilise 
 pnpm --filter @makido/spa dev
 ```
 
-Elle propose trois pages : accueil (`/`), borne (`/borne`) et cuisine (`/cuisine`). La borne charge le catalogue via la gateway, permet de remplir le panier et de finaliser une commande via `POST /orders/finalize`. La gateway transmet cette requête au microservice Commande par gRPC. Le suivi en cuisine reste à développer.
-
-La gateway nécessite `COMMAND_GRPC_URL`, `GRPC_SERVER_CA_PATH`, `GRPC_PRIVATE_KEY_PATH` et `GRPC_CERT_PATH` pour sa connexion mTLS au microservice. La SPA utilise par défaut `http://localhost:3000` ; `VITE_GATEWAY_URL` permet de changer cette adresse. Le contrat gRPC est basé sur la branche `feature/ms-commande`, dont les sources ne sont pas présentes sur cette branche. Le catalogue et la finalisation nécessitent donc un microservice compatible accessible séparément. Les tests de la gateway utilisent un serveur gRPC simulé, sans créer de commande réelle.
+Elle propose trois pages : accueil (`/`), borne (`/borne`) et cuisine (`/cuisine`). La borne couvre le parcours complet, du catalogue à la confirmation ; le suivi en cuisine reste à développer. Par défaut, la SPA utilise des données simulées et ne nécessite pas la Gateway : voir [apps/spa/README.md](apps/spa/README.md).
 
 En production, configurer le serveur web pour renvoyer `index.html` sur ces routes afin de permettre leur accès direct et leur rechargement.
 

@@ -1,4 +1,10 @@
 {
   "extends": "@makido/tsconfig/react.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"],
+      "@brand/*": ["../../assets/*"]
+    }
+  },
   "include": ["src", "vite.config.ts"]
 }
