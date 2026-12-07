@@ -27,6 +27,9 @@ const icons = {
   plus: <path d="M12 5v14M5 12h14" />,
   sauce: <path d="M9 8h6l2 4v9H7v-9l2-4Zm1 0 2-6 2 6M7 14h10" />,
   side: <path d="M4 11h16l-2 10H6L4 11Zm3 0L6 4h3v7m1 0V2h4v9m1 0V4h3l-1 7" />,
+  sushi: (
+    <path d="M3 12c0-4 4-6 9-6s9 2 9 6-18 4-18 0Zm1.500 2.500V17c0 1.500 1.500 2 3 2h9c1.500 0 3-.5 3-2v-2.500M9 6.500l-2 4m7-4.500-2 5m6.500-3.500-2 3.500" />
+  ),
   table: <path d="M3 8h18M6 8v12m12-12v12M2 12v8m0-4h4m16-4v8m0-4h-4" />,
   trash: <path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" />,
 } satisfies Record<string, ReactNode>;

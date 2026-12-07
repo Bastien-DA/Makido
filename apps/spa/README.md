@@ -1,6 +1,6 @@
 # SPA Makido
 
-Borne de commande (`/borne`) et interface cuisine (`/cuisine`, à développer).
+Borne de commande (`/borne`) et interface cuisine (`/cuisine`).
 
 ## Données simulées ou Gateway
 
@@ -21,8 +21,9 @@ src
 │   ├── catalog    # articles et personnalisations
 │   ├── cart       # panier (CartContext) et mode de consommation
 │   ├── checkout   # commande, paiement, suivi
+│   ├── kitchen    # préparation et remise des commandes
 │   └── welcome    # accueil de la borne
-├── layouts     # cadre de la borne, cadre des autres pages
+├── layouts     # cadres de la borne, de la cuisine et de l'accueil
 └── shared      # composants d'interface, hooks et routes communs
 ```
 
@@ -50,6 +51,33 @@ En développement, `/api` est relayé vers `http://localhost:3000` (préfixe ret
 - `serviceMode` (`EAT_IN`, `TAKE_AWAY`) et `method` (`CARD`, `APPLE_PAY`, `GOOGLE_PAY`, `CASH`) n'existent pas encore dans les fichiers `.proto`.
 - Le flux SSE doit envoyer l'état courant dès la connexion : le paiement est souvent confirmé pendant que le client est encore sur la page Stripe.
 
+## Cuisine
+
+| Adresse | Vue |
+| :--- | :--- |
+| `/cuisine` | tout |
+| `/cuisine?vue=cuisine` | commandes à préparer, bouton « Prête à récupérer » |
+| `/cuisine?vue=comptoir` | commandes prêtes, bouton « Commande récupérée » |
+
+Ajouter `stats=non` à l'adresse masque les compteurs, comme le bouton « Masquer les stats ».
+
+La barre de sushis se remplit avec les commandes préparées d'affilée en moins de `STREAK_MAX_SECONDS` secondes (300). Elle est pleine à `STREAK_GOAL` commandes (10), et une commande trop lente la vide. Les deux valeurs sont dans `features/kitchen/domain/kitchen-stats.ts`.
+
+Routes attendues, à créer dans la Gateway :
+
+| Route | Réponse |
+| :--- | :--- |
+| `GET /command/kitchen` | `{ "commands": [Command] }`, toutes les commandes payées du jour, y compris récupérées (compteurs) |
+| `POST /command/:reference/ready` | la `Command` modifiée |
+| `POST /command/:reference/collected` | la `Command` modifiée |
+| `GET /command/kitchen/events` (SSE) | un événement `command` contenant la `Command` complète, à chaque nouvelle commande et à chaque changement de statut |
+
+Le type `Command` est `KitchenCommand`, dans `features/kitchen/domain/kitchen-command.ts`. Son statut passe de `PREPARING` à `READY`, puis à `COLLECTED`.
+
+Si le flux SSE est coupé, un bandeau s'affiche, la SPA se reconnecte, puis relit la liste : la Gateway n'a pas à renvoyer les événements manqués.
+
+Avec les données simulées, une commande arrive toutes les 20 secondes. Elles restent en mémoire : elles ne sont pas partagées entre deux onglets et ne viennent pas de la borne.
+
 ## Images
 
 Déposer les fichiers dans `public/images` ; un placeholder s'affiche tant qu'ils manquent.
@@ -64,5 +92,6 @@ Déposer les fichiers dans `public/images` ; un placeholder s'affiche tant qu'il
 | `drinks` | `the-vert`, `bubble-tea`, `soda-japonais`, `eau-plate` |
 | `desserts` | `mochi-sakura`, `mochi-chocolat` |
 | `sauces` | `sauce-teriyaki`, `sauce-wasabi` |
+| `sushi` | barre de la cuisine (détourés), liste dans `features/kitchen/presentation/sushi-images.ts` |
 
 Le logo et les motifs viennent du dossier `assets` à la racine du dépôt.

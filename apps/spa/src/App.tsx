@@ -7,10 +7,11 @@ import { CategoriesPage } from './features/catalog/presentation/pages/Categories
 import { CategoryPage } from './features/catalog/presentation/pages/CategoryPage';
 import { OrderPage } from './features/checkout/presentation/pages/OrderPage';
 import { PaymentPage } from './features/checkout/presentation/pages/PaymentPage';
+import { KitchenPage } from './features/kitchen/presentation/pages/KitchenPage';
 import { WelcomePage } from './features/welcome/presentation/WelcomePage';
 import { KioskLayout } from './layouts/KioskLayout';
+import { KitchenLayout } from './layouts/KitchenLayout';
 import { SiteLayout } from './layouts/SiteLayout';
-import { Cuisine } from './pages/Cuisine';
 import { Home } from './pages/Home';
 import { paths } from './shared/paths';
 
@@ -19,7 +20,6 @@ export function App() {
     <Routes>
       <Route element={<SiteLayout />}>
         <Route path="/" element={<Home />} />
-        <Route path="/cuisine" element={<Cuisine />} />
         <Route path="*" element={<h1>Page introuvable</h1>} />
       </Route>
 
@@ -32,6 +32,10 @@ export function App() {
         <Route path={paths.serviceMode} element={<ServiceModePage />} />
         <Route path={paths.payment} element={<PaymentPage />} />
         <Route path={paths.order} element={<OrderPage />} />
+      </Route>
+
+      <Route element={<KitchenLayout />}>
+        <Route path={paths.kitchen} element={<KitchenPage />} />
       </Route>
 
       {/* Return URLs of Stripe, see PAYMENT_*_URL in .env.example. The order
