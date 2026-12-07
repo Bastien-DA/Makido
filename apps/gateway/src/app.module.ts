@@ -1,18 +1,12 @@
-import {ArticlesModule} from "./features/articles/articles.module.js";
-import {MiddlewareConsumer, Module, NestModule} from "@nestjs/common";
-import {RequestLoggerMiddleware} from "./core/middleware/request-logger.middleware.js";
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 
-/*const SharedModule = [
-];*/
-
-const FeatureModule = [
-  ArticlesModule
-];
+import { CommandClientModule } from './core/command-client.module.js';
+import { RequestLoggerMiddleware } from './core/middleware/request-logger.middleware.js';
+import { ArticlesModule } from './features/articles/articles.module.js';
+import { CommandModule } from './features/command/command.module.js';
 
 @Module({
-  imports: [/*...SharedModule, */...FeatureModule],
-  controllers: [],
-  providers: [],
+  imports: [CommandClientModule, ArticlesModule, CommandModule],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

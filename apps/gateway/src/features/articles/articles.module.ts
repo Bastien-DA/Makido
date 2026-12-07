@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common';
-import {ArticlesController} from "./presentation/articles.controller.js";
-import {articlesProviders} from "./di/articles.provider.js";
+
+import { articlesProviders } from './di/articles.provider.js';
+import { ArticlesController } from './presentation/articles.controller.js';
 
 @Module({
-    // exports: ['ArticlesRepository'], Here you can export your injected dependencies
-    controllers: [ArticlesController],
-    providers: articlesProviders,
+  controllers: [ArticlesController],
+  providers: articlesProviders,
 })
 export class ArticlesModule {}

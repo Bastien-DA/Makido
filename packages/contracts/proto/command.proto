@@ -81,6 +81,10 @@ message RemoveArticleRequest {
   string id = 1;
 }
 
+message RemoveArticleResponse {
+  bool deleted = 1;
+}
+
 message ArticleResponse {
   string id = 1;
   string name = 2;
@@ -119,8 +123,4 @@ message CustomizationOptionReference {
 
 message ArticleListResponse {
   repeated ArticleResponse articles = 1;
-}
-
-message RemoveArticleResponse {
-  bool deleted = 1;
 }
