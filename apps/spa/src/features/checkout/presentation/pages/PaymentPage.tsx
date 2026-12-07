@@ -48,7 +48,6 @@ export function PaymentPage() {
 
   return (
     <Screen
-      backTo={paths.serviceMode}
       subtitle="Choisissez votre moyen de paiement"
       title="Paiement"
       footer={
@@ -62,7 +61,7 @@ export function PaymentPage() {
               void pay(method);
             }}
           >
-            {isPending ? 'Un instant…' : `Payer • ${formatPrice(totalCents)}`}
+            {isPending ? 'Un instant…' : `Payer ${formatPrice(totalCents)}`}
             <Icon name="arrow-right" />
           </button>
         </>
@@ -81,7 +80,7 @@ export function PaymentPage() {
         {methods.map(({ label, value }) => (
           <label
             key={value}
-            className="flex min-h-24 cursor-pointer items-center gap-6 rounded-2xl border border-line/60 bg-panel/90 px-6 text-xl has-checked:border-brand has-checked:bg-[#2a1112]"
+            className="flex min-h-24 cursor-pointer items-center gap-6 rounded-2xl border-2 border-line/60 bg-panel px-6 text-xl has-checked:border-brand has-checked:bg-[#2a1112]"
           >
             <input
               checked={method === value}
@@ -94,9 +93,7 @@ export function PaymentPage() {
               }}
             />
             <PaymentMethodIcon method={value} />
-            <span className="flex-1 border-l border-line/60 py-3 pl-6">
-              {label}
-            </span>
+            <span className="flex-1">{label}</span>
             {method === value && (
               <span className="grid size-9 place-items-center rounded-full bg-brand text-white">
                 <Icon name="check" />

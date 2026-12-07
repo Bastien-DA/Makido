@@ -22,13 +22,13 @@ interface CustomizationGroupFieldProps {
 function groupHint(group: CustomizationGroup): string {
   if (group.minSelections > 0) {
     return group.options.length === 1
-      ? `(${group.maxSelections} max)`
-      : '(obligatoire)';
+      ? `${group.maxSelections} max`
+      : 'obligatoire';
   }
 
   return group.maxSelections < group.options.length ||
     group.options.length < group.maxSelections
-    ? `(${group.maxSelections} max)`
+    ? `${group.maxSelections} max`
     : '';
 }
 
@@ -45,9 +45,12 @@ export function CustomizationGroupField({
   const isCountable = group.maxSelections > group.options.length;
 
   return (
-    <fieldset className="rounded-2xl border border-line/60 bg-panel/90 px-5 pb-2">
+    <fieldset className="rounded-2xl border border-line/60 bg-panel px-6 pb-2">
       <legend className="float-left w-full pt-4 pb-2 text-xl font-medium">
-        {group.name} {groupHint(group)}
+        {group.name}
+        <span className="ml-3 text-base font-normal text-muted">
+          {groupHint(group)}
+        </span>
       </legend>
       <ul className="clear-both divide-y divide-line/40">
         {group.options.map((option) => {
@@ -65,7 +68,7 @@ export function CustomizationGroupField({
             onChange(selectOption(group, selections, option.id, next));
           };
           const price = option.additionalPriceCents > 0 && (
-            <span className="text-muted">
+            <span className="text-muted tabular-nums">
               +{formatPrice(option.additionalPriceCents)}
             </span>
           );
@@ -124,7 +127,7 @@ interface MarkProps {
 function CheckMark({ checked }: Readonly<MarkProps>) {
   return (
     <span
-      className={`grid size-8 place-items-center rounded-full ${checked ? 'bg-brand text-white' : 'border border-[#7a5a50]'}`}
+      className={`grid size-8 place-items-center rounded-full ${checked ? 'bg-brand text-white' : 'border-2 border-muted/60'}`}
     >
       {checked && <Icon name="check" className="size-5" />}
     </span>
@@ -134,7 +137,7 @@ function CheckMark({ checked }: Readonly<MarkProps>) {
 function Switch({ checked }: Readonly<MarkProps>) {
   return (
     <span
-      className={`flex h-8 w-14 items-center rounded-full p-1 ${checked ? 'justify-end bg-brand' : 'bg-[#5a4540]'}`}
+      className={`flex h-8 w-14 items-center rounded-full p-1 ${checked ? 'justify-end bg-brand' : 'bg-line'}`}
     >
       <span className="size-6 rounded-full bg-cream" />
     </span>

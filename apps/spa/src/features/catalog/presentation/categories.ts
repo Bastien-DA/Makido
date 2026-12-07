@@ -25,8 +25,8 @@ export const categories: CategoryView[] = [
     label: 'Burgers',
     nextPath: null,
     slug: 'burgers',
-    subtitle: 'Un goût unique, inspiré du Japon',
-    title: 'Nos Burgers',
+    subtitle: 'Choisissez, puis personnalisez',
+    title: 'Nos burgers',
   },
   {
     category: 'SIDE',
@@ -35,7 +35,7 @@ export const categories: CategoryView[] = [
     label: 'Accompagnements',
     nextPath: paths.category('boissons'),
     slug: 'accompagnements',
-    subtitle: 'À partager… ou pas !',
+    subtitle: 'À partager ou pas',
     title: 'Accompagnements',
   },
   {
@@ -45,7 +45,7 @@ export const categories: CategoryView[] = [
     label: 'Boissons',
     nextPath: paths.cart,
     slug: 'boissons',
-    subtitle: 'Rafraîchissez votre expérience',
+    subtitle: 'Pour accompagner votre burger',
     title: 'Boissons',
   },
   {
@@ -55,7 +55,7 @@ export const categories: CategoryView[] = [
     label: 'Desserts',
     nextPath: null,
     slug: 'desserts',
-    subtitle: 'Une touche de douceur',
+    subtitle: 'Pour finir sur du sucré',
     title: 'Desserts',
   },
   {
@@ -66,7 +66,7 @@ export const categories: CategoryView[] = [
     nextPath: null,
     slug: 'menus',
     subtitle: 'Un burger, un accompagnement, une boisson',
-    title: 'Nos Menus',
+    title: 'Nos menus',
   },
   {
     category: 'SAUCE',

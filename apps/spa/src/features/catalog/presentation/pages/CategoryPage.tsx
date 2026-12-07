@@ -39,7 +39,6 @@ function CategoryArticles({ category }: Readonly<CategoryArticlesProps>) {
 
   return (
     <Screen
-      backTo={paths.categories}
       subtitle={category.subtitle}
       title={category.title}
       footer={
@@ -60,7 +59,7 @@ function CategoryArticles({ category }: Readonly<CategoryArticlesProps>) {
         {(articles) =>
           articles.length === 0 ? (
             <p className="py-20 text-center text-lg text-muted">
-              Aucun article disponible pour le moment.
+              Aucun article disponible pour le moment
             </p>
           ) : (
             <ul className="flex flex-col gap-4">

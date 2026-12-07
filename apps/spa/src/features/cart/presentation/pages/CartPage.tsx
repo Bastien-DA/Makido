@@ -16,15 +16,14 @@ export function CartPage() {
 
   return (
     <Screen
-      backTo={paths.categories}
       subtitle="Vérifiez votre commande"
       title="Mon panier"
       footer={
         <>
           {!isEmpty && (
-            <p className="flex w-full items-baseline justify-between pb-2 text-3xl font-semibold">
+            <p className="flex w-full items-baseline justify-between pb-3 text-3xl font-medium">
               Total
-              <output className="text-[#ff3d48]">
+              <output className="tabular-nums">
                 {formatPrice(totalCents)}
               </output>
             </p>
@@ -40,12 +39,12 @@ export function CartPage() {
       }
     >
       {isEmpty ? (
-        <div className="flex flex-col items-center gap-4 py-20 text-muted">
+        <div className="flex min-h-full flex-col items-center justify-center gap-4 text-muted">
           <Icon name="cart" className="size-20" />
-          <p className="text-xl">Votre panier est vide.</p>
+          <p className="text-xl">Votre panier est vide</p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-4">
           {cart.lines.map((line) => (
             <CartLineItem
               key={line.id}
