@@ -4,12 +4,21 @@ package payment;
 
 // Called by the gateway (or another service) to have an order paid
 service PaymentService {
+<<<<<<< HEAD
   rpc CreatePayment (CreatePaymentRequest) returns (CreatePaymentResponse);
 }
 
 enum PaymentStatus {
   // Mandatory first value in proto3, never set by the service
   PAYMENT_STATUS_UNSPECIFIED = 0;
+=======
+  rpc CreateTransaction (CreateTransactionRequest) returns (CreateTransactionResponse);
+}
+
+enum TransactionStatus {
+  // Mandatory first value in proto3, never set by the service
+  TRANSACTION_STATUS_UNSPECIFIED = 0;
+>>>>>>> 26e78e5 (feat(contracts): add payment grpc contract)
   // Created, payment initiated at the provider, waiting for its callback
   PENDING = 1;
   // Final: the provider confirmed the payment
@@ -18,7 +27,11 @@ enum PaymentStatus {
   FAILED = 3;
 }
 
+<<<<<<< HEAD
 message CreatePaymentRequest {
+=======
+message CreateTransactionRequest {
+>>>>>>> 26e78e5 (feat(contracts): add payment grpc contract)
   string order_id = 1;
   // In cents, never decimals for money: 12.50 EUR is 1250
   int32 amount = 2;
@@ -26,20 +39,33 @@ message CreatePaymentRequest {
   string currency = 3;
 }
 
+<<<<<<< HEAD
 message Payment {
+=======
+message Transaction {
+>>>>>>> 26e78e5 (feat(contracts): add payment grpc contract)
   string id = 1;
   string order_id = 2;
   int32 amount = 3;
   string currency = 4;
+<<<<<<< HEAD
   PaymentStatus status = 5;
+=======
+  TransactionStatus status = 5;
+>>>>>>> 26e78e5 (feat(contracts): add payment grpc contract)
   // The payment id at the provider (a Stripe Checkout Session id)
   string external_id = 6;
   string created_at = 7;
   string updated_at = 8;
 }
 
+<<<<<<< HEAD
 message CreatePaymentResponse {
   Payment payment = 1;
+=======
+message CreateTransactionResponse {
+  Transaction transaction = 1;
+>>>>>>> 26e78e5 (feat(contracts): add payment grpc contract)
   // The provider's hosted payment page (Stripe Checkout): the kiosk sends the
   // customer there. Returned only here, never stored
   string redirect_url = 2;
