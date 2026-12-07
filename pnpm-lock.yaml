@@ -7439,6 +7439,13 @@ snapshots:
       tr46: 6.0.0
       webidl-conversions: 8.0.1
 
+  webidl-conversions@8.0.1: {}
+
+  whatwg-url@15.1.0:
+    dependencies:
+      tr46: 6.0.0
+      webidl-conversions: 8.0.1
+
   which-boxed-primitive@1.1.1:
     dependencies:
       is-bigint: 1.1.0
