@@ -1,8 +1,10 @@
-import { env, loadEnvFile } from '@makido/config';
+import {env, loadEnvFile} from '@makido/config';
 
 loadEnvFile();
 
 export const config = {
+  payment_webhook_urls: env('PAYMENT_WEBHOOK_URLS', '').split(',').map((url: string) => url.trim())
+      .filter(Boolean),
   checkout: {
     cancelUrl: env(
       'PAYMENT_CANCEL_URL',
