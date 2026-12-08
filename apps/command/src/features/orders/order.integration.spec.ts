@@ -3,13 +3,15 @@ import { randomUUID } from 'node:crypto';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { Article } from '../articles/entities/article.entity.js';
-import { OrderCounter } from './entities/order-counter.entity.js';
-import { Order } from './entities/order.entity.js';
 import { seedArticles } from '../../fixtures/articles.js';
 import { InitialOrders1760000000000 } from '../../migrations/initial-orders.js';
-import { OrdersService } from './domain/services/orders.service.js';
+import { PaymentEventReceipts1765000000000 } from '../../migrations/payment-event-receipts.js';
+import { Article } from '../articles/entities/article.entity.js';
 import { DownstreamService } from './domain/services/downstream.service.js';
+import { OrdersService } from './domain/services/orders.service.js';
+import { OrderCounter } from './entities/order-counter.entity.js';
+import { Order } from './entities/order.entity.js';
+import { PaymentEventReceipt } from './entities/payment-event-receipt.entity.js';
 
 const port = process.env.COMMAND_TEST_DB_PORT;
 const request = () => ({
@@ -35,8 +37,8 @@ describe.skipIf(!port)('order persistence against isolated PostgreSQL', () => {
     username: 'isolated_test',
     password: 'isolated_test',
     database: 'isolated_test',
-    entities: [Article, Order, OrderCounter],
-    migrations: [InitialOrders1760000000000],
+    entities: [Article, Order, OrderCounter, PaymentEventReceipt],
+    migrations: [InitialOrders1760000000000, PaymentEventReceipts1765000000000],
   });
   let service: OrdersService;
 
@@ -79,34 +81,92 @@ describe.skipIf(!port)('order persistence against isolated PostgreSQL', () => {
     ).rejects.toThrow();
   });
 
-  it('retains the order after downstream failures and retries confirmation idempotently', async () => {
+  it('deduplicates a payment event and creates one ticket', async () => {
+    downstream.createTicket.mockClear();
     const input = request();
+    await service.finalize(input);
     const stored = await database
       .getRepository(Order)
       .findOneByOrFail({ idempotencyKey: input.idempotencyKey });
-    expect(await service.finalize(input)).toEqual({
-      shortReference: stored.shortReference,
-    });
+    const event = {
+      eventId: `payment:${randomUUID()}:PaymentSucceeded`,
+      type: 'PaymentSucceeded',
+      paymentId: randomUUID(),
+      orderId: stored.reference,
+      occurredAt: new Date().toISOString(),
+    };
 
-    const updated = await database
+    await service.handlePaymentSettled(event);
+    await service.handlePaymentSettled(event);
+
+    const completed = await database
       .getRepository(Order)
       .findOneByOrFail({ id: stored.id });
-    expect(updated.paymentConfirmed).toBe(false);
-    await expect(
-      service.confirmPayment(
-        stored.reference,
-        new Date(stored.createdAt.getTime() + 1).toISOString(),
-      ),
-    ).rejects.toThrow();
-    await service.confirmPayment(
-      stored.reference,
-      stored.createdAt.toISOString(),
+    expect(completed.status).toBe('COMPLETED');
+    expect(
+      await database
+        .getRepository(PaymentEventReceipt)
+        .countBy({ eventId: event.eventId }),
+    ).toBe(1);
+    expect(downstream.createTicket).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a failed ticket in TICKET_PENDING and retries it on event redelivery', async () => {
+    downstream.createTicket.mockClear();
+    downstream.createTicket.mockRejectedValueOnce(new Error('Ticket offline'));
+    const input = request();
+    await service.finalize(input);
+    const stored = await database
+      .getRepository(Order)
+      .findOneByOrFail({ idempotencyKey: input.idempotencyKey });
+    const event = {
+      eventId: `payment:${randomUUID()}:PaymentSucceeded`,
+      type: 'PaymentSucceeded',
+      paymentId: randomUUID(),
+      orderId: stored.reference,
+      occurredAt: new Date().toISOString(),
+    };
+
+    await expect(service.handlePaymentSettled(event)).rejects.toThrow(
+      'Ticket offline',
     );
-    const confirmed = await database
+    const pending = await database
       .getRepository(Order)
       .findOneByOrFail({ id: stored.id });
-    expect(confirmed.paymentConfirmed).toBe(true);
-    expect(downstream.createTicket).toHaveBeenCalled();
+    expect(pending.status).toBe('TICKET_PENDING');
+
+    await service.handlePaymentSettled(event);
+
+    const completed = await database
+      .getRepository(Order)
+      .findOneByOrFail({ id: stored.id });
+    expect(completed.status).toBe('COMPLETED');
+    expect(downstream.createTicket).toHaveBeenCalledTimes(2);
+  });
+
+  it('transitions failed payments once without creating a ticket', async () => {
+    downstream.createTicket.mockClear();
+    const input = request();
+    await service.finalize(input);
+    const stored = await database
+      .getRepository(Order)
+      .findOneByOrFail({ idempotencyKey: input.idempotencyKey });
+    const event = {
+      eventId: `payment:${randomUUID()}:PaymentFailed`,
+      type: 'PaymentFailed',
+      paymentId: randomUUID(),
+      orderId: stored.reference,
+      occurredAt: new Date().toISOString(),
+    };
+
+    await service.handlePaymentSettled(event);
+    await service.handlePaymentSettled(event);
+
+    const failed = await database
+      .getRepository(Order)
+      .findOneByOrFail({ id: stored.id });
+    expect(failed.status).toBe('PAYMENT_FAILED');
+    expect(downstream.createTicket).not.toHaveBeenCalled();
   });
 
   it('allocates distinct references concurrently and wraps the daily counter', async () => {

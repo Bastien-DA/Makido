@@ -1,7 +1,10 @@
-import {Body, Controller, Post} from '@nestjs/common';
-import {GrpcMethod} from '@nestjs/microservices';
+import { Body, Controller, Post } from '@nestjs/common';
+import { GrpcMethod } from '@nestjs/microservices';
 
-import {type FinalizeCommandRequest, OrdersService} from '../domain/services/orders.service.js';
+import {
+  type FinalizeCommandRequest,
+  OrdersService,
+} from '../domain/services/orders.service.js';
 
 @Controller()
 export class OrdersController {
@@ -13,14 +16,7 @@ export class OrdersController {
   }
 
   @Post('/webhooks/payment-confirmed')
-  paymentConfirmed(
-    @Body() data: { event: string,
-      paymentId: string,
-      orderId: string,
-      status: string,
-      payedAt: Date
-    },
-  ) {
-    return this.ordersService.confirmPayment(data.orderId, data.payedAt.toString());
+  paymentSettled(@Body() event: unknown): Promise<void> {
+    return this.ordersService.handlePaymentSettled(event);
   }
 }

@@ -1,19 +1,32 @@
 import { status } from '@grpc/grpc-js';
 import { rpcError } from '@makido/contracts/grpc';
-import { Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { DataSource, In } from 'typeorm';
 
 import { isRecord } from '../../../../core/common/validation.js';
+import { Article } from '../../../articles/entities/article.entity.js';
+import { Order } from '../../entities/order.entity.js';
 import { priceLine, type RequestedLine } from '../order-pricing.js';
 import { DownstreamService } from './downstream.service.js';
-import {Order} from "../../entities/order.entity.js";
-import {Article} from "../../../articles/entities/article.entity.js";
 
 export interface FinalizeCommandRequest {
   idempotencyKey: string;
   items: RequestedLine[];
   totalCents: string;
+}
+
+export interface PaymentSettledEvent {
+  eventId: string;
+  type: 'PaymentFailed' | 'PaymentSucceeded';
+  paymentId: string;
+  orderId: string;
+  occurredAt: string;
 }
 
 @Injectable()
@@ -123,31 +136,137 @@ export class OrdersService {
     return { shortReference: order.shortReference };
   }
 
-  async confirmPayment(
-    reference: string,
-    createdAtUtc: string,
-  ): Promise<object> {
-    if (
-      typeof reference !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}-\d{9}$/.test(reference) ||
-      typeof createdAtUtc !== 'string'
-    ) {
-      throw rpcError(
-        status.INVALID_ARGUMENT,
-        'Référence de commande invalide.',
+  async handlePaymentSettled(input: unknown): Promise<void> {
+    const event = validatePaymentSettledEvent(input);
+    const order = await this.dataSource.transaction(async (manager) => {
+      const receipts: { eventId: string }[] = await manager.query(
+        `INSERT INTO payment_event_receipts
+          ("eventId", "eventType", "paymentId", "orderId", "occurredAt")
+         VALUES ($1, $2, $3, $4, $5)
+         ON CONFLICT ("eventId") DO NOTHING
+         RETURNING "eventId"`,
+        [
+          event.eventId,
+          event.type,
+          event.paymentId,
+          event.orderId,
+          new Date(event.occurredAt),
+        ],
+      );
+      if (receipts.length === 0) {
+        const existing: {
+          eventType: string;
+          paymentId: string;
+          orderId: string;
+          occurredAt: Date | string;
+        }[] = await manager.query(
+          `SELECT "eventType", "paymentId", "orderId", "occurredAt"
+           FROM payment_event_receipts WHERE "eventId" = $1`,
+          [event.eventId],
+        );
+        const existingReceipt = existing[0];
+        const existingDate = new Date(existingReceipt.occurredAt);
+        const existingTimestamp = Number.isNaN(existingDate.getTime())
+          ? ''
+          : existingDate.toISOString();
+        if (
+          existingReceipt.eventType !== event.type ||
+          existingReceipt.paymentId !== event.paymentId ||
+          existingReceipt.orderId !== event.orderId ||
+          existingTimestamp !== event.occurredAt
+        ) {
+          throw new ConflictException(
+            "L'identifiant d'événement est déjà associé à un contenu différent.",
+          );
+        }
+      }
+
+      const orders = manager.getRepository(Order);
+      const current = await orders.findOne({
+        where: { reference: event.orderId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!current) {
+        throw new NotFoundException('Commande introuvable.');
+      }
+
+      const nextStatus =
+        event.type === 'PaymentSucceeded' ? 'PAID' : 'PAYMENT_FAILED';
+      if (current.status === 'PENDING_PAYMENT') {
+        await orders.update(
+          { id: current.id, status: 'PENDING_PAYMENT' },
+          { status: nextStatus },
+        );
+      }
+
+      return orders.findOneByOrFail({ id: current.id });
+    });
+
+    if (event.type !== 'PaymentSucceeded') return;
+    if (order.status === 'COMPLETED' || order.status === 'PAYMENT_FAILED')
+      return;
+
+    if (order.status === 'PAID') {
+      await this.dataSource.transaction(async (manager) => {
+        await manager
+          .getRepository(Order)
+          .update(
+            { id: order.id, status: 'PAID' },
+            { status: 'TICKET_PENDING' },
+          );
+      });
+    }
+
+    const ticketOrder = await this.dataSource
+      .getRepository(Order)
+      .findOneByOrFail({ id: order.id });
+    if (ticketOrder.status === 'COMPLETED') return;
+    if (ticketOrder.status !== 'TICKET_PENDING') {
+      throw new ConflictException(
+        'La commande ne peut pas être traitée pour la création du ticket.',
       );
     }
-    const date = new Date(createdAtUtc);
-    if (Number.isNaN(date.getTime()) || date.toISOString() !== createdAtUtc) {
-      throw rpcError(status.INVALID_ARGUMENT, 'Horodatage UTC invalide.');
-    }
-    const orders = this.dataSource.getRepository(Order);
-    const order = await orders.findOneBy({ reference, createdAt: date });
-    if (!order) throw rpcError(status.NOT_FOUND, 'Commande introuvable.');
-    await orders.update(order.id, { paymentConfirmed: true });
-    await this.downstream.createTicket(order);
-    await orders.update(order.id, { ticketSent: true });
 
-    return {};
+    await this.downstream.createTicket(ticketOrder);
+    await this.dataSource
+      .getRepository(Order)
+      .update(
+        { id: ticketOrder.id, status: 'TICKET_PENDING' },
+        { status: 'COMPLETED' },
+      );
   }
+}
+
+function validatePaymentSettledEvent(input: unknown): PaymentSettledEvent {
+  if (
+    !isRecord(input) ||
+    typeof input.eventId !== 'string' ||
+    input.eventId.trim().length === 0 ||
+    input.eventId.length > 200 ||
+    (input.type !== 'PaymentSucceeded' && input.type !== 'PaymentFailed') ||
+    typeof input.paymentId !== 'string' ||
+    input.paymentId.trim().length === 0 ||
+    input.paymentId.length > 64 ||
+    typeof input.orderId !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}-\d{9}$/.test(input.orderId) ||
+    typeof input.occurredAt !== 'string'
+  ) {
+    throw new BadRequestException('Événement de paiement invalide.');
+  }
+
+  const occurredAt = new Date(input.occurredAt);
+  if (
+    Number.isNaN(occurredAt.getTime()) ||
+    occurredAt.toISOString() !== input.occurredAt
+  ) {
+    throw new BadRequestException("Horodatage d'événement invalide.");
+  }
+
+  return {
+    eventId: input.eventId,
+    type: input.type,
+    paymentId: input.paymentId,
+    orderId: input.orderId,
+    occurredAt: input.occurredAt,
+  };
 }

@@ -28,7 +28,6 @@ export class PaymentService {
     private readonly notifier: PaymentNotifier,
   ) {}
 
-
   async createPayment(request: NewPayment): Promise<CreatedPayment> {
     const data = validate(request);
 
@@ -44,7 +43,7 @@ export class PaymentService {
   /**
    * The provider's signed callback: the only source of truth on the result.
    * Throws InvalidCallbackError when not signed by the provider. Receiving
-   * the same callback twice changes nothing and notifies only once
+   * the same callback never settles the payment twice, but retries notification
    */
   async handleCallback(payload: Buffer, signature: string): Promise<void> {
     const outcome = this.provider.parseCallback(payload, signature);
@@ -55,6 +54,13 @@ export class PaymentService {
       outcome.status,
     );
     if (!payment) {
+      const settled = await this.payments.findById(outcome.paymentId);
+      if (settled?.status === outcome.status) {
+        await this.notifier.paymentSettled(settled);
+
+        return;
+      }
+
       this.logger.log(
         `Callback for payment ${outcome.paymentId} ignored: unknown or already final`,
       );
@@ -62,11 +68,7 @@ export class PaymentService {
       return;
     }
 
-    void this.notifier.paymentSettled(payment).catch((error: unknown) => {
-      this.logger.error(
-        `Payment ${payment.id} settled but not notified: ${message(error)}`,
-      );
-    });
+    await this.notifier.paymentSettled(payment);
   }
 
   /** Saved first, then sent to the provider: a provider failure leaves a trace */

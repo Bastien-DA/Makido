@@ -1,54 +1,72 @@
-import {Injectable, Logger} from '@nestjs/common';
-import {HttpService} from '@nestjs/axios';
-import {firstValueFrom} from 'rxjs';
-import type {Payment} from '../../../domain/payment.js';
-import {PaymentNotifier} from '../../../domain/ports/payment-notifier.js';
-import {config} from "../../../config.js";
+import { HttpService } from '@nestjs/axios';
+import { Injectable, Logger } from '@nestjs/common';
+import { firstValueFrom } from 'rxjs';
+
+import type { Payment } from '../../../domain/payment.js';
+
+import { config } from '../../../config.js';
+import { PaymentNotifier } from '../../../domain/ports/payment-notifier.js';
 
 @Injectable()
 export class WebhookPaymentNotifier extends PaymentNotifier {
-    private readonly logger = new Logger(WebhookPaymentNotifier.name);
-    private readonly webhookUrls: string[];
+  private readonly logger = new Logger(WebhookPaymentNotifier.name);
+  private readonly webhookUrls: string[];
 
-    constructor(
-        private readonly httpService: HttpService,
-    ) {
-        super();
-        this.webhookUrls = config.payment_webhook_urls;
+  constructor(private readonly httpService: HttpService) {
+    super();
+    this.webhookUrls = config.payment_webhook_urls;
+  }
+
+  async paymentSettled(payment: Payment): Promise<void> {
+    this.logger.log(
+      `Payment ${payment.id} of order ${payment.orderId} is ${payment.status}`,
+    );
+
+    if (payment.status === 'PENDING') {
+      throw new Error('Cannot emit a settlement event for a pending payment');
     }
 
-    async paymentSettled(payment: Payment): Promise<void> {
-        this.logger.log(
-            `Payment ${payment.id} of order ${payment.orderId} is ${payment.status}`,
+    if (this.webhookUrls.length === 0) {
+      this.logger.warn('No webhook URLs configured in PAYMENT_WEBHOOK_URLS');
+
+      return;
+    }
+
+    const type =
+      payment.status === 'SUCCEEDED' ? 'PaymentSucceeded' : 'PaymentFailed';
+    const payload = {
+      eventId: `payment:${payment.id}:${type}`,
+      type,
+      paymentId: payment.id,
+      orderId: payment.orderId,
+      occurredAt: payment.updatedAt.toISOString(),
+    };
+
+    const results = await this.postToUrls(this.webhookUrls, payload);
+    const failures: string[] = [];
+
+    for (const [index, result] of results.entries()) {
+      if (result.status === 'rejected') {
+        const detail =
+          result.reason instanceof Error
+            ? result.reason.message
+            : String(result.reason);
+        failures.push(this.webhookUrls[index]);
+        this.logger.error(
+          `Webhook failed for ${this.webhookUrls[index]}: ${detail}`,
         );
-
-        if (this.webhookUrls.length === 0) {
-            this.logger.warn('No webhook URLs configured in PAYMENT_WEBHOOK_URLS');
-            return;
-        }
-
-        const payload = {
-            event: 'payment.settled',
-            paymentId: payment.id,
-            orderId: payment.orderId,
-            status: payment.status,
-            payedAt: payment.updatedAt,
-        };
-
-        const results = await this.postToUrls(this.webhookUrls, payload);
-
-        results.forEach((result, index) => {
-            if (result.status === 'rejected') {
-                this.logger.error(
-                    `Webhook failed for ${this.webhookUrls[index]}: ${result.reason?.message ?? result.reason}`,
-                );
-            }
-        });
+      }
     }
-
-    async postToUrls(urls: string[], body: unknown) {
-        return Promise.allSettled(
-            urls.map((url) => firstValueFrom(this.httpService.post(url, body))),
-        );
+    if (failures.length > 0) {
+      throw new Error(
+        `Payment event delivery failed for ${failures.length} webhook(s)`,
+      );
     }
+  }
+
+  async postToUrls(urls: string[], body: unknown) {
+    return Promise.allSettled(
+      urls.map((url) => firstValueFrom(this.httpService.post(url, body))),
+    );
+  }
 }
