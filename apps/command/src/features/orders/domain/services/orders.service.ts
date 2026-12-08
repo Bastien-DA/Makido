@@ -203,7 +203,7 @@ export class OrdersService {
     });
 
     if (event.type !== 'PaymentSucceeded') return;
-    if (order.status === 'COMPLETED' || order.status === 'PAYMENT_FAILED')
+    if (['COMPLETED', 'PAYMENT_FAILED'].includes(order.status))
       return;
 
     if (order.status === 'PAID') {
