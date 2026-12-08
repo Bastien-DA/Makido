@@ -26,7 +26,7 @@ export class WebhookPaymentNotifier extends PaymentNotifier {
       throw new Error('Cannot emit a settlement event for a pending payment');
     }
 
-    if (this.webhookUrls.length === 0) {
+    if (!this.webhookUrls.length) {
       this.logger.warn('No webhook URLs configured in PAYMENT_WEBHOOK_URLS');
 
       return;
