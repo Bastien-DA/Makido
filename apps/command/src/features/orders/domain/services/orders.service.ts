@@ -169,12 +169,12 @@ export class OrdersService {
         const existingTimestamp = Number.isNaN(existingDate.getTime())
           ? ''
           : existingDate.toISOString();
-        if (
-          existingReceipt.eventType !== event.type ||
+        const eventIdempodency = existingReceipt.eventType !== event.type ||
           existingReceipt.paymentId !== event.paymentId ||
           existingReceipt.orderId !== event.orderId ||
-          existingTimestamp !== event.occurredAt
-        ) {
+          existingTimestamp !== event.occurredAt;
+          
+        if (eventIdempodency) {
           throw new ConflictException(
             "L'identifiant d'événement est déjà associé à un contenu différent.",
           );
