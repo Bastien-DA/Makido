@@ -1,25 +1,18 @@
-import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
+import type { Metadata } from '@grpc/grpc-js';
+import type {
+  CreateTicketRequest,
+  CreateTicketResponse,
+  GetTicketRequest,
+  GetTicketResponse,
+} from '@makido/contracts';
 import type { ClientGrpc } from '@nestjs/microservices';
-import { Metadata } from '@grpc/grpc-js';
+
+import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import { firstValueFrom, timeout } from 'rxjs';
 
 import { TICKET_GRPC_CLIENT } from './grpc-clients.module.js';
-import { ITicketGrpcService } from './grpc.types.js';
 import { handleGrpcError } from './grpc-errors.js';
-
-export interface CreateTicketRequest {
-  reference: string;
-  createdAtUtc: string;
-  shortReference: string;
-  items: unknown;
-  idempotencyKey: string;
-}
-
-export interface CreateTicketResponse {
-  success?: boolean;
-  ticketId?: string;
-  message?: string;
-}
+import { ITicketGrpcService } from './grpc.types.js';
 
 /**
  * Wrapper typé pour le service gRPC Ticket
@@ -33,9 +26,8 @@ export class TicketGrpcClient implements OnModuleInit {
   constructor(@Inject(TICKET_GRPC_CLIENT) private grpcClient: ClientGrpc) {}
 
   onModuleInit(): void {
-    this.ticketService = this.grpcClient.getService<ITicketGrpcService>(
-      'TicketService',
-    );
+    this.ticketService =
+      this.grpcClient.getService<ITicketGrpcService>('TicketService');
   }
 
   /**
@@ -50,14 +42,23 @@ export class TicketGrpcClient implements OnModuleInit {
     try {
       const response = await firstValueFrom(
         this.ticketService
-          .createTicket(request)
+          .createTicket(request, metadata)
           .pipe(timeout(this.DEFAULT_TIMEOUT_MS)),
-        {
-          defaultValue: { success: true },
-        },
       );
 
-      return response as CreateTicketResponse;
+      return response;
+    } catch (error) {
+      handleGrpcError(error);
+    }
+  }
+
+  async getTicket(request: GetTicketRequest): Promise<GetTicketResponse> {
+    try {
+      return await firstValueFrom(
+        this.ticketService
+          .getTicket(request)
+          .pipe(timeout(this.DEFAULT_TIMEOUT_MS)),
+      );
     } catch (error) {
       handleGrpcError(error);
     }

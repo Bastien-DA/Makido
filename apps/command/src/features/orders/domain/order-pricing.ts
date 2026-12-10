@@ -70,7 +70,7 @@ export function priceLine(
       typeof selection.groupId !== 'string' ||
       typeof selection.optionId !== 'string'
     ) {
-      throw rpcError(status.INVALID_ARGUMENT, "Personnalisation invalide.");
+      throw rpcError(status.INVALID_ARGUMENT, 'Personnalisation invalide.');
     }
     const group = article.customizations.find(
       (item) => item.id === selection.groupId,
@@ -80,7 +80,7 @@ export function priceLine(
     );
     const key = JSON.stringify([selection.groupId, selection.optionId]);
     if (!group || !option || selected.has(key)) {
-      throw rpcError(status.INVALID_ARGUMENT, "Option inconnue ou dupliquée.");
+      throw rpcError(status.INVALID_ARGUMENT, 'Option inconnue ou dupliquée.');
     }
     if (
       !Number.isSafeInteger(selection.quantity) ||
@@ -91,7 +91,7 @@ export function priceLine(
     ) {
       throw rpcError(
         status.INVALID_ARGUMENT,
-        "Quantité de personnalisation invalide.",
+        'Quantité de personnalisation invalide.',
       );
     }
     selected.set(key, { selection, option, groupName: group.name });
@@ -113,13 +113,19 @@ export function priceLine(
     ) {
       throw rpcError(
         status.INVALID_ARGUMENT,
-        "Quantité de personnalisation trop élevée.",
+        'Quantité de personnalisation trop élevée.',
       );
     }
   }
 
   validateGroups(article, totalByGroup, includedByGroup);
   validateCompatibility(selected);
+  if (unitCents > 2_147_483_647) {
+    throw rpcError(
+      status.INVALID_ARGUMENT,
+      'Le prix unitaire dépasse la limite du contrat ticket.',
+    );
+  }
   const totalCents = unitCents * line.quantity;
   if (!Number.isSafeInteger(totalCents)) {
     throw rpcError(
@@ -134,6 +140,7 @@ export function priceLine(
       articleId: article.id,
       name: article.name,
       quantity: line.quantity,
+      unitPrice: unitCents,
       ingredients: article.ingredients,
       customizations: [...selected.values()].map(
         ({ selection, option, groupName }) => ({
@@ -176,7 +183,7 @@ function validateCompatibility(
       if (
         selected.has(JSON.stringify([reference.groupId, reference.optionId]))
       ) {
-        throw rpcError(status.INVALID_ARGUMENT, "Options incompatibles.");
+        throw rpcError(status.INVALID_ARGUMENT, 'Options incompatibles.');
       }
     }
   }

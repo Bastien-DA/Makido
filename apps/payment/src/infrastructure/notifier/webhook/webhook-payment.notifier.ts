@@ -32,6 +32,7 @@ export class WebhookPaymentNotifier extends PaymentNotifier {
             paymentId: payment.id,
             orderId: payment.orderId,
             status: payment.status,
+            payedAt: payment.updatedAt,
         };
 
         const results = await this.postToUrls(this.webhookUrls, payload);

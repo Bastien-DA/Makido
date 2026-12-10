@@ -11,6 +11,8 @@ export interface OrderLine {
   articleId: string;
   name: string;
   quantity: number;
+  /** Unit price in cents, including paid customizations. */
+  unitPrice: number;
   ingredients: string[];
   customizations: OrderCustomization[];
 }
