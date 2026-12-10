@@ -43,13 +43,16 @@ export class DownstreamService {
         },
       );
 
-      await this.ticketClient.createTicket({
+      const response = await this.ticketClient.createTicket({
         reference: order.reference,
         createdAtUtc: order.createdAt.toISOString(),
         shortReference: order.shortReference,
         items,
         idempotencyKey: order.id,
       });
+      if (!response.accepted || !response.jobId) {
+        throw new Error('Ticket service did not accept the ticket job');
+      }
     } catch (error) {
       this.logger.error('Failed to create ticket for order', {
         orderId: order.id,

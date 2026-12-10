@@ -35,7 +35,8 @@ export interface Ticket {
 }
 
 export interface CreateTicketResponse {
-  ticket: Ticket;
+  accepted: boolean;
+  jobId: string;
 }
 
 export interface GetTicketRequest {
@@ -46,7 +47,23 @@ export interface GetTicketResponse {
   ticket: Ticket;
 }
 
+export interface CreatePaymentReceiptRequest {
+  amount: number;
+  currency: string;
+  orderId: string;
+  paidAt: string;
+  paymentId: string;
+}
+
+export interface CreatePaymentReceiptResponse {
+  accepted: boolean;
+  jobId: string;
+}
+
 export interface TicketServiceClient {
   createTicket(request: CreateTicketRequest): Observable<CreateTicketResponse>;
+  createPaymentReceipt(
+    request: CreatePaymentReceiptRequest,
+  ): Observable<CreatePaymentReceiptResponse>;
   getTicket(request: GetTicketRequest): Observable<GetTicketResponse>;
 }

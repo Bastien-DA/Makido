@@ -51,6 +51,9 @@ export class Order {
   @Column({ type: 'jsonb' })
   items: OrderLine[];
 
+  @Column({ nullable: true, type: 'varchar' })
+  ticketUrl?: string;
+
   @Column({ default: 'PENDING_PAYMENT', length: 32, type: 'varchar' })
   status: OrderStatus;
 }

@@ -1,4 +1,4 @@
-import { credentials, ServerCredentials, status } from '@grpc/grpc-js';
+import { credentials, ServerCredentials } from '@grpc/grpc-js';
 import { readFileSync } from 'node:fs';
 
 function requiredFile(name: string): Buffer {
@@ -11,7 +11,10 @@ function requiredFile(name: string): Buffer {
 }
 
 export function serverCredentials(): ServerCredentials {
-  const trustedClients = requiredFile('GRPC_CLIENT_CA_PATH');
+  const trustedClients = Buffer.concat([
+    requiredFile('GRPC_CLIENT_CA_PATH'),
+    optionalFile('TICKET_CLIENT_CA_PATH'),
+  ]);
 
   return ServerCredentials.createSsl(
     trustedClients,
@@ -25,6 +28,12 @@ export function serverCredentials(): ServerCredentials {
   );
 }
 
+function optionalFile(name: string): Buffer {
+  const path = process.env[name];
+
+  return path ? readFileSync(path) : Buffer.alloc(0);
+}
+
 export function clientCredentials() {
   return credentials.createSsl(
     requiredFile('GRPC_SERVER_CA_PATH'),
@@ -32,4 +41,3 @@ export function clientCredentials() {
     requiredFile('GRPC_CERT_PATH'),
   );
 }
-

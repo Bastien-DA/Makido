@@ -11,3 +11,11 @@ export interface Ticket {
 }
 
 export type NewTicket = Pick<Ticket, 'orderId' | 's3Key'>;
+
+export interface PaymentReceipt {
+  amount: number;
+  currency: string;
+  orderId: string;
+  paidAt: string;
+  paymentId: string;
+}

@@ -4,6 +4,8 @@ import {
   type CreatePaymentResponse,
   PAYMENT_SERVICE,
   type Payment as PaymentDto,
+  type TicketReceiptReadyRequest,
+  type TicketReceiptReadyResponse,
 } from '@makido/contracts';
 import { rpcError } from '@makido/contracts/grpc';
 import { Controller } from '@nestjs/common';
@@ -31,6 +33,19 @@ export class PaymentController {
         await this.service.createPayment(request);
 
       return { payment: toDto(payment), redirectUrl };
+    } catch (error) {
+      throw toRpcError(error);
+    }
+  }
+
+  @GrpcMethod(PAYMENT_SERVICE, 'PaymentReceiptReady')
+  async paymentReceiptReady(
+    request: TicketReceiptReadyRequest,
+  ): Promise<TicketReceiptReadyResponse> {
+    try {
+      await this.service.handleReceiptReady(request);
+
+      return {};
     } catch (error) {
       throw toRpcError(error);
     }

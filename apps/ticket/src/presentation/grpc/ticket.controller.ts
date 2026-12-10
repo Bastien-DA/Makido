@@ -1,5 +1,7 @@
 import { status } from '@grpc/grpc-js';
 import {
+  type CreatePaymentReceiptRequest,
+  type CreatePaymentReceiptResponse,
   type CreateTicketRequest,
   type CreateTicketResponse,
   type GetTicketRequest,
@@ -28,7 +30,7 @@ export class TicketController {
     request: CreateTicketRequest,
   ): Promise<CreateTicketResponse> {
     try {
-      return { ticket: toDto(await this.service.createTicket(request)) };
+      return await this.service.enqueueTicket(request);
     } catch (error) {
       throw toRpcError(error);
     }
@@ -40,6 +42,17 @@ export class TicketController {
       const ticket = await this.service.getTicket(id);
 
       return { ticket: toDto(ticket) };
+    } catch (error) {
+      throw toRpcError(error);
+    }
+  }
+
+  @GrpcMethod(TICKET_SERVICE, 'CreatePaymentReceipt')
+  async createPaymentReceipt(
+    request: CreatePaymentReceiptRequest,
+  ): Promise<CreatePaymentReceiptResponse> {
+    try {
+      return await this.service.enqueuePaymentReceipt(request);
     } catch (error) {
       throw toRpcError(error);
     }

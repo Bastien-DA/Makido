@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package gateway;
+
+service GatewayService {
+  rpc PaymentReceiptReady (PaymentReceiptReadyRequest) returns (PaymentReceiptReadyResponse);
+}
+
+message PaymentReceiptReadyRequest {
+  string payment_id = 1;
+  string order_id = 2;
+  string receipt_url = 3;
+  int32 amount = 4;
+  string currency = 5;
+  string paid_at = 6;
+}
+
+message PaymentReceiptReadyResponse {}

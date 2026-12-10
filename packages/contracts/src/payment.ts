@@ -31,8 +31,18 @@ export interface CreatePaymentResponse {
   redirectUrl: string;
 }
 
+export interface TicketReceiptReadyRequest {
+  paymentId: string;
+  receiptUrl: string;
+}
+
+export type TicketReceiptReadyResponse = Record<string, never>;
+
 export interface PaymentServiceClient {
   createPayment(
     request: CreatePaymentRequest,
   ): Observable<CreatePaymentResponse>;
+  paymentReceiptReady(
+    request: TicketReceiptReadyRequest,
+  ): Observable<TicketReceiptReadyResponse>;
 }

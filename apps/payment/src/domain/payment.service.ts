@@ -7,8 +7,10 @@ import {
   PaymentConflictError,
   ProviderUnavailableError,
 } from './payment.errors.js';
+import { GatewayReceiptNotifier } from './ports/gateway-receipt-notifier.js';
 import { PaymentNotifier } from './ports/payment-notifier.js';
 import { PaymentProvider } from './ports/payment-provider.js';
+import { PaymentReceiptProvider } from './ports/payment-receipt-provider.js';
 import { PaymentRepository } from './ports/payment.repository.js';
 
 const DEFAULT_CURRENCY = 'eur';
@@ -26,6 +28,8 @@ export class PaymentService {
     private readonly payments: PaymentRepository,
     private readonly provider: PaymentProvider,
     private readonly notifier: PaymentNotifier,
+    private readonly receipts: PaymentReceiptProvider,
+    private readonly gatewayReceipts: GatewayReceiptNotifier,
   ) {}
 
   async createPayment(request: NewPayment): Promise<CreatedPayment> {
@@ -56,7 +60,7 @@ export class PaymentService {
     if (!payment) {
       const settled = await this.payments.findById(outcome.paymentId);
       if (settled?.status === outcome.status) {
-        await this.notifier.paymentSettled(settled);
+        await this.notifySettled(settled);
 
         return;
       }
@@ -68,7 +72,27 @@ export class PaymentService {
       return;
     }
 
+    await this.notifySettled(payment);
+  }
+
+  async handleReceiptReady(input: unknown): Promise<void> {
+    const callback = validateReceiptReady(input);
+
+    const payment = await this.payments.findById(callback.paymentId);
+    if (payment?.status !== 'SUCCEEDED') {
+      throw new PaymentConflictError(
+        'Receipt callback received for a payment that is not successful',
+      );
+    }
+
+    await this.gatewayReceipts.receiptReady(payment, callback.receiptUrl);
+  }
+
+  private async notifySettled(payment: Payment): Promise<void> {
     await this.notifier.paymentSettled(payment);
+    if (payment.status !== 'SUCCEEDED') return;
+
+    await this.receipts.requestReceipt(payment);
   }
 
   /** Saved first, then sent to the provider: a provider failure leaves a trace */
@@ -146,8 +170,10 @@ function validate({ amount, currency, orderId }: NewPayment): NewPayment {
   const cleanOrderId = orderId.trim();
   if (!cleanOrderId) throw new InvalidPaymentError('orderId is required');
 
-  if (!Number.isInteger(amount) || amount <= 0) {
-    throw new InvalidPaymentError('amount must be a positive number of cents');
+  if (!Number.isInteger(amount) || amount <= 0 || amount > 2 ** 31 - 1) {
+    throw new InvalidPaymentError(
+      'amount must be a positive int32 number of cents',
+    );
   }
 
   const cleanCurrency = currency.trim().toLowerCase() || DEFAULT_CURRENCY;
@@ -156,4 +182,66 @@ function validate({ amount, currency, orderId }: NewPayment): NewPayment {
   }
 
   return { amount, currency: cleanCurrency, orderId: cleanOrderId };
+}
+
+function validateReceiptReady(input: unknown): {
+  paymentId: string;
+  receiptUrl: string;
+} {
+  if (!isReceiptReadyRequest(input)) {
+    throw new InvalidPaymentError('Invalid payment receipt callback');
+  }
+
+  if (!isValidReceiptUrl(input.receiptUrl, input.paymentId)) {
+    throw new InvalidPaymentError('Invalid payment receipt URL');
+  }
+
+  return { paymentId: input.paymentId, receiptUrl: input.receiptUrl };
+}
+
+function isReceiptReadyRequest(
+  input: unknown,
+): input is { paymentId: string; receiptUrl: string } {
+  return (
+    isRecord(input) &&
+    isValidPaymentId(input.paymentId) &&
+    isBoundedReceiptUrl(input.receiptUrl)
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isValidPaymentId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-f\d]{24}$/i.test(value);
+}
+
+function isBoundedReceiptUrl(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 2048;
+}
+
+function isValidReceiptUrl(receiptUrl: string, paymentId: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(receiptUrl);
+  } catch {
+    return false;
+  }
+  const token = url.searchParams.get('token');
+
+  return (
+    hasSecurePublicProtocol(url) &&
+    url.pathname === `/receipts/${paymentId}` &&
+    token !== null &&
+    token.length > 0 &&
+    token.length <= 128
+  );
+}
+
+function hasSecurePublicProtocol(url: URL): boolean {
+  return (
+    url.protocol === 'https:' ||
+    (url.protocol === 'http:' && url.hostname === 'localhost')
+  );
 }

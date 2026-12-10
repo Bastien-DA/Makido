@@ -5,6 +5,7 @@ package payment;
 // Called by the gateway (or another service) to have an order paid
 service PaymentService {
   rpc CreatePayment (CreatePaymentRequest) returns (CreatePaymentResponse);
+  rpc PaymentReceiptReady (TicketReceiptReadyRequest) returns (TicketReceiptReadyResponse);
 }
 
 enum PaymentStatus {
@@ -44,3 +45,11 @@ message CreatePaymentResponse {
   // customer there. Returned only here, never stored
   string redirect_url = 2;
 }
+
+message TicketReceiptReadyRequest {
+  // Sent by the Ticket worker after the receipt PDF has been stored
+  string payment_id = 1;
+  string receipt_url = 2;
+}
+
+message TicketReceiptReadyResponse {}
