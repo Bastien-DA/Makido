@@ -10,9 +10,7 @@ describe('article listing RPCs', () => {
     const findArticles = vi.fn().mockResolvedValue([]);
     const module = await Test.createTestingModule({
       controllers: [ArticlesController],
-      providers: [
-        { provide: ArticlesService, useValue: { findArticles } },
-      ],
+      providers: [{ provide: ArticlesService, useValue: { findArticles } }],
     }).compile();
     const controller = module.get(ArticlesController);
 

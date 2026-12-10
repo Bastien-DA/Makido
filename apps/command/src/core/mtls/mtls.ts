@@ -1,31 +1,12 @@
-import { credentials, ServerCredentials } from '@grpc/grpc-js';
-import { readFileSync } from 'node:fs';
-
-function requiredFile(name: string): Buffer {
-  const path = process.env[name];
-  if (!path) {
-    throw new Error(`La variable ${name} est obligatoire pour le mTLS.`);
-  }
-
-  return readFileSync(path);
-}
+import type { ServerCredentials } from '@grpc/grpc-js';
+import {
+  grpcClientCredentials,
+  grpcMtlsEnabled,
+  grpcServerCredentials,
+} from '@makido/contracts/grpc';
 
 export function serverCredentials(): ServerCredentials {
-  const trustedClients = Buffer.concat([
-    requiredFile('GRPC_CLIENT_CA_PATH'),
-    optionalFile('TICKET_CLIENT_CA_PATH'),
-  ]);
-
-  return ServerCredentials.createSsl(
-    trustedClients,
-    [
-      {
-        private_key: requiredFile('GRPC_PRIVATE_KEY_PATH'),
-        cert_chain: requiredFile('GRPC_CERT_PATH'),
-      },
-    ],
-    true,
-  );
+  return grpcServerCredentials(grpcCredentialOptions());
 }
 
 function optionalFile(name: string): Buffer {
@@ -35,9 +16,15 @@ function optionalFile(name: string): Buffer {
 }
 
 export function clientCredentials() {
-  return credentials.createSsl(
-    requiredFile('GRPC_SERVER_CA_PATH'),
-    requiredFile('GRPC_PRIVATE_KEY_PATH'),
-    requiredFile('GRPC_CERT_PATH'),
-  );
+  return grpcClientCredentials(grpcCredentialOptions());
+}
+
+function grpcCredentialOptions() {
+  return {
+    certificatePath: process.env.GRPC_CERT_PATH,
+    clientCaPath: process.env.GRPC_CLIENT_CA_PATH,
+    enabled: grpcMtlsEnabled(),
+    privateKeyPath: process.env.GRPC_PRIVATE_KEY_PATH,
+    serverCaPath: process.env.GRPC_SERVER_CA_PATH,
+  };
 }

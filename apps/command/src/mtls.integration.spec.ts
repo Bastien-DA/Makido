@@ -66,6 +66,7 @@ describe.skipIf(!certDir)('gRPC mTLS', () => {
     process.env.PAYMENT_CLIENT_CA_PATH = file('payment-ca.crt');
     process.env.GRPC_CERT_PATH = file('command.crt');
     process.env.GRPC_PRIVATE_KEY_PATH = file('command.key');
+    process.env.GRPC_MTLS_ENABLED = 'true';
 
     const port = await unusedPort();
 

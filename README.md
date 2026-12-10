@@ -1,6 +1,6 @@
 # <img src="./assets/images/logo.png" width="40" style="vertical-align: middle; border-radius: 10px"/> Makido
 
-Développé par [__ARCAS__ Manon](https://github.com/Manon-Arc), [__BARBOTEAU__ Mathieu](https://github.com/Kilecon), [__MACE__ Léo](https://github.com/LeoMa33) et [__DE AMEZAGA__ Bastien](https://github.com/Bastien-DA),
+Développé par [**ARCAS** Manon](https://github.com/Manon-Arc), [**BARBOTEAU** Mathieu](https://github.com/Kilecon), [**MACE** Léo](https://github.com/LeoMa33) et [**DE AMEZAGA** Bastien](https://github.com/Bastien-DA),
 
 **Kit complet de gestion de commandes pour la restauration rapide**
 
@@ -42,22 +42,22 @@ Makido est composé de plusieurs briques fonctionnant en synergie pour assurer l
 
 Toutes les interfaces frontend sont regroupées dans une seule application React/Vite, la SPA `apps/spa`.
 
-| Composant | Stack technique | Responsabilité |
-| :--- | :--- | :--- |
+| Composant             | Stack technique                                                                           | Responsabilité                                                      |
+| :-------------------- | :---------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
 | **Borne de commande** | ![React](https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black) | Consultation du catalogue, composition et validation des commandes. |
-| **Interface cuisine** | ![React](https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black) | Affichage des commandes en temps réel et suivi de leur ancienneté. |
+| **Interface cuisine** | ![React](https://img.shields.io/badge/React-61DAFB?style=flat&logo=react&logoColor=black) | Affichage des commandes en temps réel et suivi de leur ancienneté.  |
 
 ### Backend & Microservices
 
 Le backend repose sur NestJS et une architecture orientée microservices.
 
-| Composant | Stack technique | Responsabilité |
-| :--- | :--- | :--- |
-| **Gateway** | ![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=flat&logo=nestjs&logoColor=white) | Point d'entrée unique. Conversion des requêtes HTTP du frontend en appels gRPC. |
-| **MS Commande** | ![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=flat&logo=nestjs&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white) | Gestion du cycle de vie des commandes et persistance des données. |
-| **MS Paiement** | ![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=flat&logo=nestjs&logoColor=white) ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logo=mongodb&logoColor=white) | Initialisation des transactions auprès de prestataires externes, enregistrement des informations et suivi des statuts. |
-| **MS Ticket** | ![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=flat&logo=nestjs&logoColor=white) | Génération des tickets de caisse à partir des commandes validées et payées. |
-| **MS Export Comptable** | ![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=flat&logo=nestjs&logoColor=white) | Récupération des données de commande et génération des exports comptables et historiques. |
+| Composant               | Stack technique                                                                                                                                                                                       | Responsabilité                                                                                                         |
+| :---------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
+| **Gateway**             | ![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=flat&logo=nestjs&logoColor=white)                                                                                                          | Point d'entrée unique. Conversion des requêtes HTTP du frontend en appels gRPC.                                        |
+| **MS Commande**         | ![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=flat&logo=nestjs&logoColor=white) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white) | Gestion du cycle de vie des commandes et persistance des données.                                                      |
+| **MS Paiement**         | ![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=flat&logo=nestjs&logoColor=white) ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logo=mongodb&logoColor=white)          | Initialisation des transactions auprès de prestataires externes, enregistrement des informations et suivi des statuts. |
+| **MS Ticket**           | ![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=flat&logo=nestjs&logoColor=white)                                                                                                          | Génération des tickets de caisse à partir des commandes validées et payées.                                            |
+| **MS Export Comptable** | ![NestJS](https://img.shields.io/badge/NestJS-E0234E?style=flat&logo=nestjs&logoColor=white)                                                                                                          | Récupération des données de commande et génération des exports comptables et historiques.                              |
 
 ### 📌 Fonctionnalités
 
@@ -101,11 +101,11 @@ Le backend repose sur NestJS et une architecture distribuée en microservices. C
 
 Le système repose sur trois modes de communication :
 
-| Protocole | Utilisation |
-| :--- | :--- |
-| **HTTP** | Communication entre les applications React et la Gateway. |
-| **gRPC** | Communication interservices entre les différents microservices NestJS. |
-| **SSE (Server-Sent Events)** | Transmission des mises à jour en temps réel vers l'interface cuisine. |
+| Protocole                    | Utilisation                                                            |
+| :--------------------------- | :--------------------------------------------------------------------- |
+| **HTTP**                     | Communication entre les applications React et la Gateway.              |
+| **gRPC**                     | Communication interservices entre les différents microservices NestJS. |
+| **SSE (Server-Sent Events)** | Transmission des mises à jour en temps réel vers l'interface cuisine.  |
 
 La Gateway constitue le seul point d'entrée HTTP du backend. Elle assure la conversion des requêtes frontend en appels gRPC.
 
@@ -113,16 +113,15 @@ L'interface cuisine utilise SSE pour recevoir les évolutions de la file de comm
 
 ![Diagramme de flux](/assets/images/diagramme_flux.png)
 
-
 ### 🧩 Organisation des services
 
-| Service | Responsabilité | Technologie |
-| :--- | :--- | :--- |
-| **Gateway** | Point d'entrée HTTP et routage des requêtes vers les microservices. | NestJS / gRPC |
-| **MS Commande** | Gestion du cycle de vie des commandes et de leur persistance. | NestJS / TypeORM |
-| **MS Paiement** | Initialisation des transactions, enregistrement des informations et suivi des statuts. | NestJS / Mongoose |
-| **MS Ticket** | Génération des tickets de caisse à partir des commandes validées et payées. | NestJS |
-| **MS Export Comptable** | Récupération des données de commande et génération des exports comptables et historiques. | NestJS |
+| Service                 | Responsabilité                                                                            | Technologie       |
+| :---------------------- | :---------------------------------------------------------------------------------------- | :---------------- |
+| **Gateway**             | Point d'entrée HTTP et routage des requêtes vers les microservices.                       | NestJS / gRPC     |
+| **MS Commande**         | Gestion du cycle de vie des commandes et de leur persistance.                             | NestJS / TypeORM  |
+| **MS Paiement**         | Initialisation des transactions, enregistrement des informations et suivi des statuts.    | NestJS / Mongoose |
+| **MS Ticket**           | Génération des tickets de caisse à partir des commandes validées et payées.               | NestJS            |
+| **MS Export Comptable** | Récupération des données de commande et génération des exports comptables et historiques. | NestJS            |
 
 ### 🔄 Flux de communication
 
@@ -206,15 +205,15 @@ flowchart TB
 
 L'ensemble des composants est regroupé dans un Monorepo afin de faciliter le partage de code, la gestion des dépendances et la maintenance du projet.
 
-| Service | Technologie | Utilisation |
-| :--- | :--- | :--- |
-| **Base de données commandes** | PostgreSQL | Persistance des commandes. |
-| **ORM commandes** | TypeORM | Mapping objet-relationnel et gestion du schéma PostgreSQL. |
-| **Base de données paiements** | MongoDB | Persistance des transactions. |
-| **ODM paiements** | Mongoose | Mapping objet-document et gestion des données MongoDB. |
-| **Communication interne** | gRPC | Échanges entre microservices. |
-| **Communication temps réel** | SSE | Diffusion des mises à jour vers la cuisine. |
-| **Paiement externe** | Stripe ou équivalent | Traitement des transactions. |
+| Service                       | Technologie          | Utilisation                                                |
+| :---------------------------- | :------------------- | :--------------------------------------------------------- |
+| **Base de données commandes** | PostgreSQL           | Persistance des commandes.                                 |
+| **ORM commandes**             | TypeORM              | Mapping objet-relationnel et gestion du schéma PostgreSQL. |
+| **Base de données paiements** | MongoDB              | Persistance des transactions.                              |
+| **ODM paiements**             | Mongoose             | Mapping objet-document et gestion des données MongoDB.     |
+| **Communication interne**     | gRPC                 | Échanges entre microservices.                              |
+| **Communication temps réel**  | SSE                  | Diffusion des mises à jour vers la cuisine.                |
+| **Paiement externe**          | Stripe ou équivalent | Traitement des transactions.                               |
 
 Les différents services pourront être exécutés indépendamment ou orchestrés via Docker Compose.
 
@@ -261,19 +260,19 @@ Le projet suit une organisation **Monorepo** regroupant les applications, les pa
  ┗ 📜 package.json
 ```
 
-*Cette arborescence reprend l'organisation Monorepo envisagée. Les noms et l'emplacement exacts des applications et packages sont à adapter à la structure effective du dépôt.*
+_Cette arborescence reprend l'organisation Monorepo envisagée. Les noms et l'emplacement exacts des applications et packages sont à adapter à la structure effective du dépôt._
 
 ### Packages partagés
 
 Le dossier `packages/` permet de centraliser les éléments communs aux différentes applications.
 
-| Package | Responsabilité |
-| :--- | :--- |
-| `eslint` | Configuration commune des règles de lint. |
-| `tsconfig` | Configurations TypeScript partagées. |
-| `schemas` | Schémas de validation et contrats de données partagés. |
-| `ui` | Composants d'interface réutilisables. |
-| `utils` | Fonctions utilitaires communes. |
+| Package    | Responsabilité                                         |
+| :--------- | :----------------------------------------------------- |
+| `eslint`   | Configuration commune des règles de lint.              |
+| `tsconfig` | Configurations TypeScript partagées.                   |
+| `schemas`  | Schémas de validation et contrats de données partagés. |
+| `ui`       | Composants d'interface réutilisables.                  |
+| `utils`    | Fonctions utilitaires communes.                        |
 
 Cette organisation évite la duplication de code et garantit une cohérence technique entre les applications.
 
@@ -283,21 +282,21 @@ Cette organisation évite la duplication de code et garantit une cohérence tech
 
 ### Compatibilité OS
 
-| Statut | Système d'exploitation |
-| :---: | :--- |
-| ✅ | ![Windows](https://img.shields.io/badge/Windows-0078D6?style=flat&logo=windows&logoColor=white) |
-| ✅ | ![macOS](https://img.shields.io/badge/macOS-000000?style=flat&logo=apple&logoColor=white) |
-| ✅ | ![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat&logo=linux&logoColor=black) |
+| Statut | Système d'exploitation                                                                          |
+| :----: | :---------------------------------------------------------------------------------------------- |
+|   ✅   | ![Windows](https://img.shields.io/badge/Windows-0078D6?style=flat&logo=windows&logoColor=white) |
+|   ✅   | ![macOS](https://img.shields.io/badge/macOS-000000?style=flat&logo=apple&logoColor=white)       |
+|   ✅   | ![Linux](https://img.shields.io/badge/Linux-FCC624?style=flat&logo=linux&logoColor=black)       |
 
 ### Prérequis
 
-| Outil | Utilisation |
-| :--- | :--- |
-| ![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=nodedotjs&logoColor=white) | Environnement d'exécution JavaScript |
-| ![Pnpm](https://img.shields.io/badge/Pnpm-2C8EBB?style=flat&logo=pnpm&logoColor=white) | Gestionnaire de dépendances |
-| ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white) | Conteneurisation des services |
-| ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white) | Base de données des commandes |
-| ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logo=mongodb&logoColor=white) | Base de données des paiements |
+| Outil                                                                                                    | Utilisation                          |
+| :------------------------------------------------------------------------------------------------------- | :----------------------------------- |
+| ![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat&logo=nodedotjs&logoColor=white)        | Environnement d'exécution JavaScript |
+| ![Pnpm](https://img.shields.io/badge/Pnpm-2C8EBB?style=flat&logo=pnpm&logoColor=white)                   | Gestionnaire de dépendances          |
+| ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)             | Conteneurisation des services        |
+| ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white) | Base de données des commandes        |
+| ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logo=mongodb&logoColor=white)          | Base de données des paiements        |
 
 Les versions utilisées par le monorepo sont déclarées dans `package.json` et `pnpm-workspace.yaml`.
 
@@ -305,17 +304,17 @@ Les versions utilisées par le monorepo sont déclarées dans `package.json` et 
 
 Les variables d'environnement sont à répartir selon les besoins de chaque application et microservice. Les noms ci-dessous constituent une base de configuration à adapter aux fichiers `.env.example` du projet.
 
-| Variable | Description |
-| :--- | :--- |
-| `DB_HOST` / `DB_PORT` | Hôte et port de PostgreSQL. |
-| `DB_USER` / `DB_PASSWORD` | Identifiants PostgreSQL. |
-| `DB_NAME` | Nom de la base de données des commandes. |
-| `MONGO_URI` | URI de connexion à MongoDB. |
-| `GRPC_HOST` / `GRPC_PORT` | Configuration des communications gRPC. |
-| `GATEWAY_PORT` | Port d'exposition HTTP de la Gateway. |
-| `PAYMENT_PROVIDER` | Prestataire de paiement utilisé. |
-| `STRIPE_SECRET_KEY` | Clé secrète du prestataire Stripe, si utilisé. |
-| `STRIPE_WEBHOOK_SECRET` | Secret de validation des notifications Stripe, si utilisé. |
+| Variable                  | Description                                                |
+| :------------------------ | :--------------------------------------------------------- |
+| `DB_HOST` / `DB_PORT`     | Hôte et port de PostgreSQL.                                |
+| `DB_USER` / `DB_PASSWORD` | Identifiants PostgreSQL.                                   |
+| `DB_NAME`                 | Nom de la base de données des commandes.                   |
+| `MONGO_URI`               | URI de connexion à MongoDB.                                |
+| `GRPC_HOST` / `GRPC_PORT` | Configuration des communications gRPC.                     |
+| `GATEWAY_PORT`            | Port d'exposition HTTP de la Gateway.                      |
+| `PAYMENT_PROVIDER`        | Prestataire de paiement utilisé.                           |
+| `STRIPE_SECRET_KEY`       | Clé secrète du prestataire Stripe, si utilisé.             |
+| `STRIPE_WEBHOOK_SECRET`   | Secret de validation des notifications Stripe, si utilisé. |
 
 > [!IMPORTANT]
 > Les clés d'API et les informations de connexion doivent être stockées dans les variables d'environnement et ne doivent jamais être versionnées dans le dépôt Git.
@@ -356,6 +355,11 @@ En production, configurer le serveur web pour renvoyer `index.html` sur ces rout
 
 ### Démarrage des services
 
+`pnpm dev` démarre l'infrastructure Docker, compile les packages partagés,
+lance les services backend en parallèle, attend leur disponibilité, puis lance
+la SPA en dernier. L'arrêt du lanceur arrête également les processus qu'il a
+démarrés.
+
 Le Compose racine réutilise la configuration du MS Commande (Docker Compose 2.20 ou supérieur pour `include`). Il publie le service gRPC sur le port `50051`. Les migrations TypeORM doivent être appliquées avant le démarrage du service ; la synchronisation automatique est désactivée.
 
 Les migrations versionnées conservent l'historique du schéma : on ajoute une migration pour chaque évolution, sans modifier les anciennes. Elles sont distinctes des fixtures de données.
@@ -368,6 +372,12 @@ Avant le lancement, préparer les fichiers PEM dans `apps/command/certs/` (ou d�
 - `server-ca.crt` : autorités des serveurs Paiement et Ticket.
 
 Les certificats des serveurs doivent correspondre à leurs noms DNS. Les clés privées ne doivent pas être versionnées et doivent être lisibles par l'utilisateur `node` du conteneur. Définir `PAYMENT_GRPC_URL` et `TICKET_GRPC_URL` avec les adresses DNS des services correspondants ; les valeurs Compose par défaut sont des exemples, ces services ne sont pas inclus dans le Compose.
+
+Le mTLS est désactivé par défaut. Pour l'activer pour tous les services gRPC,
+définir `GRPC_MTLS_ENABLED=true` dans l'environnement de chaque service et
+fournir les chemins `GRPC_SERVER_CA_PATH`, `GRPC_CLIENT_CA_PATH`,
+`GRPC_CERT_PATH` et `GRPC_PRIVATE_KEY_PATH` nécessaires. Avec `false`, les
+services utilisent gRPC sans chiffrement et aucun certificat n'est lu.
 
 ```bash
 docker compose build ms-command
@@ -416,10 +426,10 @@ Makido utilise deux systèmes de gestion de bases de données distincts afin de 
 
 ### Communication & ORM / ODM
 
-| Base de données | Technologie | ORM / ODM | Service |
-| :--- | :--- | :--- | :--- |
-| **PostgreSQL** | Relationnelle | TypeORM | MS Commande |
-| **MongoDB** | Documentaire | Mongoose | MS Paiement |
+| Base de données | Technologie   | ORM / ODM | Service     |
+| :-------------- | :------------ | :-------- | :---------- |
+| **PostgreSQL**  | Relationnelle | TypeORM   | MS Commande |
+| **MongoDB**     | Documentaire  | Mongoose  | MS Paiement |
 
 Chaque microservice est responsable de ses propres données et de leur persistance.
 

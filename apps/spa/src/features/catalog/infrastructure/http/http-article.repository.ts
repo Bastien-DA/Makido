@@ -17,7 +17,7 @@ export class HttpArticleRepository implements ArticleRepository {
     signal?: AbortSignal,
   ): Promise<Article[]> {
     const { articles } = await this.http.get<ArticleListDto>('/articles', {
-      params: { category, onlyAvailable: 'true' },
+      params: { category },
       signal,
     });
 

@@ -143,9 +143,7 @@ export class MyServiceGrpcClient implements OnModuleInit {
   constructor(@Inject(MY_GRPC_CLIENT) private grpcClient: ClientGrpc) {}
 
   onModuleInit(): void {
-    this.myService = this.grpcClient.getService<IMyGrpcService>(
-      'MyService',
-    );
+    this.myService = this.grpcClient.getService<IMyGrpcService>('MyService');
   }
 
   async myMethod(request: MyRequest): Promise<MyResponse> {
@@ -206,6 +204,7 @@ await this.ticketClient.createTicket(request, metadata);
 ### "TICKET_GRPC_URL environment variable is required"
 
 Assurez-vous que la variable d'environnement est définie dans `.env` :
+
 ```bash
 TICKET_GRPC_URL=localhost:50053
 ```
@@ -213,6 +212,7 @@ TICKET_GRPC_URL=localhost:50053
 ### "Service unavailable"
 
 Vérifiez que le service gRPC cible est en écoute sur l'URL configurée :
+
 ```bash
 # Testez la connexion
 grpcurl -plaintext localhost:50053 list

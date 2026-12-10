@@ -19,8 +19,7 @@ export interface Order {
   totalCents: number;
 }
 
-export type OrderEvent =
-  'PAYMENT_FAILED' | 'PAYMENT_SUCCEEDED' | 'TICKET_READY';
+export type OrderEvent = 'PAYMENT_PENDING' | 'TICKET_READY';
 
 /** 000001047 -> #1047 */
 export function formatOrderNumber(reference: string): string {

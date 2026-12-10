@@ -26,23 +26,23 @@ Tous les fichiers sont des SVG éditables : ils peuvent être ouverts dans Figma
 
 ## Palette officielle
 
-| Nom | HEX | RGB | Rôle |
-|---|---|---|---|
-| Rouge Makido | `#E63946` | 230, 57, 70 | Accent principal, promotions, signatures |
-| Noir Onyx | `#1A1A1A` | 26, 26, 26 | Fonds sombres, textes, contraste |
-| Orange Satsuma | `#F59E0B` | 245, 158, 11 | Gourmandise, burger, accents chauds |
-| Crème Wasabi | `#F8F1E4` | 248, 241, 228 | Fonds clairs, textes sur fond sombre |
-| Or Kyoto | `#D4AF37` | 212, 175, 55 | Détails premium, motifs |
+| Nom            | HEX       | RGB           | Rôle                                     |
+| -------------- | --------- | ------------- | ---------------------------------------- |
+| Rouge Makido   | `#E63946` | 230, 57, 70   | Accent principal, promotions, signatures |
+| Noir Onyx      | `#1A1A1A` | 26, 26, 26    | Fonds sombres, textes, contraste         |
+| Orange Satsuma | `#F59E0B` | 245, 158, 11  | Gourmandise, burger, accents chauds      |
+| Crème Wasabi   | `#F8F1E4` | 248, 241, 228 | Fonds clairs, textes sur fond sombre     |
+| Or Kyoto       | `#D4AF37` | 212, 175, 55  | Détails premium, motifs                  |
 
 ### Variables CSS
 
 ```css
 :root {
-  --makido-red: #E63946;
-  --makido-onyx: #1A1A1A;
-  --makido-satsuma: #F59E0B;
-  --makido-cream: #F8F1E4;
-  --makido-gold: #D4AF37;
+  --makido-red: #e63946;
+  --makido-onyx: #1a1a1a;
+  --makido-satsuma: #f59e0b;
+  --makido-cream: #f8f1e4;
+  --makido-gold: #d4af37;
 }
 ```
 
@@ -56,6 +56,7 @@ Les SVG utilisent des polices système de substitution pour rester autonomes. Po
 - **Prix / promotions :** Anton ou Bebas Neue.
 
 Google Fonts :
+
 - Anton : https://fonts.google.com/specimen/Anton
 - Bebas Neue : https://fonts.google.com/specimen/Bebas+Neue
 - Montserrat : https://fonts.google.com/specimen/Montserrat

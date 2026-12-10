@@ -17,29 +17,99 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
-import { firstValueFrom, timeout } from 'rxjs';
+import {
+  firstValueFrom,
+  Observable,
+  ReplaySubject,
+  Subject,
+  timeout,
+} from 'rxjs';
+
+import type { CommandStatus, KitchenCommand } from '../kitchen-command.js';
+
+export type CommandEvent =
+  | {
+      type: 'payment';
+      data: {
+        status: 'FAILED' | 'PENDING' | 'SUCCEEDED';
+      };
+    }
+  | {
+      type: 'ticket';
+      data: Record<string, never>;
+    };
 
 @Injectable()
 export class CommandService implements OnModuleInit {
   private readonly logger = new Logger(CommandService.name);
-  private commandService!: CommandServiceClient;
+  private GrpcCommandService!: CommandServiceClient;
+  private readonly kitchenCommands$ = new Subject<KitchenCommand>();
+  private readonly kitchenCommands = new Map<string, KitchenCommand>();
+  private readonly commandEvents = new Map<
+    string,
+    ReplaySubject<CommandEvent>
+  >();
 
   constructor(
     @Inject('COMMAND_SERVICE') private readonly grpcClient: ClientGrpc,
   ) {}
 
   onModuleInit() {
-    this.commandService =
+    this.GrpcCommandService =
       this.grpcClient.getService<CommandServiceClient>(COMMAND_SERVICE);
   }
 
-  async finalize(
+  getKitchenCommands(): Observable<KitchenCommand> {
+    return this.kitchenCommands$.asObservable();
+  }
+
+  getCommandEvents(reference: string): Observable<CommandEvent> {
+    return this.getOrCreateCommandEvents(reference).asObservable();
+  }
+
+  recordCommandEvent(reference: string, event: CommandEvent): void {
+    this.getOrCreateCommandEvents(reference).next(event);
+  }
+
+  findTodayKitchenCommands(): KitchenCommand[] {
+    const today = new Date().toISOString().slice(0, 10);
+
+    return [...this.kitchenCommands.values()]
+      .filter((command) => command.createdAt.slice(0, 10) === today)
+      .toSorted(
+        (left, right) =>
+          Date.parse(left.createdAt) - Date.parse(right.createdAt),
+      );
+  }
+
+  markKitchenCommandReady(reference: string): KitchenCommand {
+    return this.updateKitchenCommandStatus(
+      reference,
+      'PREPARING',
+      'READY',
+      'readyAt',
+    );
+  }
+
+  markKitchenCommandCollected(reference: string): KitchenCommand {
+    return this.updateKitchenCommandStatus(
+      reference,
+      'READY',
+      'COLLECTED',
+      'collectedAt',
+    );
+  }
+
+  async create(
     request: FinalizeCommandRequest,
   ): Promise<FinalizeCommandResponse> {
     try {
-      return await firstValueFrom(
-        this.commandService.finalizeCommand(request).pipe(timeout(10_000)),
+      const response = await firstValueFrom(
+        this.GrpcCommandService.finalizeCommand(request).pipe(timeout(10_000)),
       );
+      this.getOrCreateCommandEvents(response.shortReference); // TODO Envoyer l'url du paiement avec
+
+      return response;
     } catch (error: unknown) {
       this.logger.error('Échec de la finalisation de la commande', error);
       if (typeof error === 'object' && error !== null && 'code' in error) {
@@ -62,5 +132,63 @@ export class CommandService implements OnModuleInit {
       }
       throw new BadGatewayException('La finalisation de la commande a échoué.');
     }
+  }
+
+  public readyToCook(command: KitchenCommand): void {
+    this.kitchenCommands.set(command.reference, command);
+    this.kitchenCommands$.next(command);
+  }
+
+  private updateKitchenCommandStatus(
+    reference: string,
+    expectedStatus: CommandStatus,
+    nextStatus: CommandStatus,
+    timestampField: 'readyAt' | 'collectedAt',
+  ): KitchenCommand {
+    const command = this.kitchenCommands.get(reference);
+    if (!command) {
+      throw new NotFoundException('Commande introuvable.');
+    }
+
+    if (command.status === nextStatus) {
+      return command;
+    }
+    if (command.status !== expectedStatus) {
+      throw new ConflictException(
+        `La commande ne peut pas passer de ${command.status} à ${nextStatus}.`,
+      );
+    }
+
+    const updated: KitchenCommand = {
+      ...command,
+      status: nextStatus,
+      [timestampField]: new Date().toISOString(),
+    };
+    this.kitchenCommands.set(reference, updated);
+    this.kitchenCommands$.next(updated);
+    if (nextStatus === 'READY') {
+      this.recordCommandEvent(reference, {
+        type: 'ticket',
+        data: {},
+      });
+    }
+
+    return updated;
+  }
+
+  private getOrCreateCommandEvents(
+    reference: string,
+  ): ReplaySubject<CommandEvent> {
+    let events = this.commandEvents.get(reference);
+    if (!events) {
+      events = new ReplaySubject<CommandEvent>();
+      events.next({
+        type: 'payment',
+        data: { status: 'PENDING' },
+      });
+      this.commandEvents.set(reference, events);
+    }
+
+    return events;
   }
 }

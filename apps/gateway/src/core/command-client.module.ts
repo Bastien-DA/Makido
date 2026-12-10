@@ -1,8 +1,11 @@
-import { credentials } from '@grpc/grpc-js';
-import { grpcOptions } from '@makido/contracts/grpc';
+import {
+  grpcClientCredentials,
+  grpcMtlsEnabled,
+  grpcOptions,
+} from '@makido/contracts/grpc';
 import { Global, Module } from '@nestjs/common';
 import { ClientsModule } from '@nestjs/microservices';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { loadEnvFile } from 'node:process';
 
 for (const envPath of ['.env', '../../.env']) {
@@ -11,7 +14,12 @@ for (const envPath of ['.env', '../../.env']) {
 
 const grpcUrl = process.env.COMMAND_GRPC_URL ?? 'localhost:50051';
 const grpcClientOptions = grpcOptions('command', grpcUrl);
-const grpcCredentials = commandClientCredentials();
+const grpcCredentials = grpcClientCredentials({
+  certificatePath: process.env.GRPC_CERT_PATH,
+  enabled: grpcMtlsEnabled(),
+  privateKeyPath: process.env.GRPC_PRIVATE_KEY_PATH,
+  serverCaPath: process.env.GRPC_SERVER_CA_PATH,
+});
 
 @Global()
 @Module({
@@ -30,25 +38,3 @@ const grpcCredentials = commandClientCredentials();
   exports: [ClientsModule],
 })
 export class CommandClientModule {}
-
-function commandClientCredentials() {
-  const rootPath = requiredEnv('GRPC_SERVER_CA_PATH');
-  const privateKeyPath = requiredEnv('GRPC_PRIVATE_KEY_PATH');
-  const certificatePath = requiredEnv('GRPC_CERT_PATH');
-
-  return credentials.createSsl(
-    readFileSync(rootPath),
-    readFileSync(privateKeyPath),
-    readFileSync(certificatePath),
-  );
-}
-
-function requiredEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(
-      `La variable ${name} est obligatoire pour le gRPC command.`,
-    );
-  }
-  return value;
-}

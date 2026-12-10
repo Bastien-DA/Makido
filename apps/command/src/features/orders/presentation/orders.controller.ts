@@ -1,7 +1,10 @@
-import type { TicketReadyRequest } from '@makido/contracts';
-
 import { Body, Controller, Post } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
+
+import {
+  type FinalizeCommandRequest,
+  OrdersService,
+} from '../domain/services/orders.service.js';
 
 import {
   type FinalizeCommandRequest,
@@ -18,8 +21,20 @@ export class OrdersController {
   }
 
   @Post('/webhooks/payment-confirmed')
-  paymentSettled(@Body() event: unknown): Promise<void> {
-    return this.ordersService.handlePaymentSettled(event);
+  paymentConfirmed(
+    @Body()
+    data: {
+      event: string;
+      paymentId: string;
+      orderId: string;
+      status: string;
+      payedAt: Date;
+    },
+  ) {
+    return this.ordersService.confirmPayment(
+      data.orderId,
+      data.payedAt.toString(),
+    );
   }
 
   @GrpcMethod('CommandService', 'TicketReady')

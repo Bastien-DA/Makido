@@ -7,10 +7,19 @@ import { formatPrice } from './cart';
 interface ArticleCardProps {
   article: Article;
   disabled: boolean;
-  onAdd: (article: Article, selections: RequestedCustomization[], unitCents: number, labels: string[]) => void;
+  onAdd: (
+    article: Article,
+    selections: RequestedCustomization[],
+    unitCents: number,
+    labels: string[],
+  ) => void;
 }
 
-export function ArticleCard({ article, disabled, onAdd }: Readonly<ArticleCardProps>) {
+export function ArticleCard({
+  article,
+  disabled,
+  onAdd,
+}: Readonly<ArticleCardProps>) {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [error, setError] = useState<null | string>(null);
 
@@ -28,18 +37,31 @@ export function ArticleCard({ article, disabled, onAdd }: Readonly<ArticleCardPr
         total += quantity;
         const includedQuantity = Math.min(quantity, remainingIncluded);
         remainingIncluded -= includedQuantity;
-        unitCents += (quantity - includedQuantity) * Math.round(option.additionalPrice * 100);
-        selections.push({ groupId: group.id, optionId: option.id, quantity, includedQuantity });
+        unitCents +=
+          (quantity - includedQuantity) *
+          Math.round(option.additionalPrice * 100);
+        selections.push({
+          groupId: group.id,
+          optionId: option.id,
+          quantity,
+          includedQuantity,
+        });
         labels.push(`${group.name} : ${option.name} × ${quantity}`);
       }
       if (total < group.minSelections || total > group.maxSelections) {
-        setError(`Choisissez entre ${group.minSelections} et ${group.maxSelections} option(s) pour ${group.name}.`);
+        setError(
+          `Choisissez entre ${group.minSelections} et ${group.maxSelections} option(s) pour ${group.name}.`,
+        );
 
         return;
       }
     }
 
-    const chosen = new Set(selections.map(({ groupId, optionId }) => JSON.stringify([groupId, optionId])));
+    const chosen = new Set(
+      selections.map(({ groupId, optionId }) =>
+        JSON.stringify([groupId, optionId]),
+      ),
+    );
     const incompatible = article.customizations.some((group) =>
       group.options.some(
         (option) =>
@@ -70,13 +92,20 @@ export function ArticleCard({ article, disabled, onAdd }: Readonly<ArticleCardPr
         <strong>{formatPrice(Math.round(article.price * 100))}</strong>
         {article.customizations.map((group) => (
           <fieldset key={group.id} disabled={disabled}>
-            <legend>{group.name} ({group.minSelections} à {group.maxSelections}, {group.includedSelections} inclus)</legend>
+            <legend>
+              {group.name} ({group.minSelections} à {group.maxSelections},{' '}
+              {group.includedSelections} inclus)
+            </legend>
             {group.options.map((option) => {
               const key = JSON.stringify([group.id, option.id]);
 
               return (
                 <label className="option" key={option.id}>
-                  <span>{option.name} ({formatPrice(Math.round(option.additionalPrice * 100))} hors inclus)</span>
+                  <span>
+                    {option.name} (
+                    {formatPrice(Math.round(option.additionalPrice * 100))} hors
+                    inclus)
+                  </span>
                   <input
                     type="number"
                     min="0"
@@ -87,7 +116,9 @@ export function ArticleCard({ article, disabled, onAdd }: Readonly<ArticleCardPr
                       const value = event.currentTarget.valueAsNumber;
                       setQuantities((current) => ({
                         ...current,
-                        [key]: Number.isInteger(value) ? Math.max(0, Math.min(value, group.maxSelections)) : 0,
+                        [key]: Number.isInteger(value)
+                          ? Math.max(0, Math.min(value, group.maxSelections))
+                          : 0,
                       }));
                     }}
                   />

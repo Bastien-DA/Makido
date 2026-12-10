@@ -1,5 +1,3 @@
-
-
 ```mermaid
 flowchart TD
     subgraph Clients [Front-ends]
@@ -29,7 +27,7 @@ flowchart TD
     F1 -->|2. Saisit infos paiement / Redirection| GW
     GW -->|Envoie au paiement| MP
     MP -->|Stocke transaction| DBP
-    
+
     %% 3. Événements, Ticket, Cuisine et notification Admin
     MP -.->|"Event: Paiement OK -> change état export_ticket"| MC
     MC -->|Event: Déclenche ticket client| MT
@@ -44,7 +42,7 @@ flowchart TD
     MEC -->|Demande infos| MC
     MC -->|Renvoie données| MEC
     MEC -.->|Traite et renvoie document| GW
-    GW -.->|Affiche document| F2flowchart 
+    GW -.->|Affiche document| F2flowchart
     TD
     subgraph Clients [Front-ends]
         F1[Front Client / Web]
@@ -73,7 +71,7 @@ flowchart TD
     F1 -->|2. Saisit infos paiement / Redirection| GW
     GW -->|Envoie au paiement| MP
     MP -->|Stocke transaction| DBP
-    
+
     %% 3. Événements, Ticket, Cuisine et notification Admin
     MP -.->|"Event: Paiement OK -> change état export_ticket"| MC
     MC -->|Event: Déclenche ticket client| MT
