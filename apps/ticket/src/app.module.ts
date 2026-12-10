@@ -14,11 +14,12 @@ import {
 import { PdfkitTicketRenderer } from './infrastructure/renderer/pdfkit/pdfkit-ticket.renderer.js';
 import { S3TicketStorage } from './infrastructure/storage/s3/s3-ticket.storage.js';
 import { TicketController } from './presentation/grpc/ticket.controller.js';
+import { ReceiptController } from './presentation/http/receipt.controller.js';
 
 // The only place that picks the implementations: to change database, storage
 // or PDF library, change its line here. The domain only knows the ports
 @Module({
-  controllers: [TicketController],
+  controllers: [ReceiptController, TicketController],
   imports: [
     MongooseModule.forRoot(config.mongoUrl, { dbName: 'ticket' }),
     MongooseModule.forFeature([

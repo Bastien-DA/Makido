@@ -5,6 +5,7 @@ package ticket;
 service TicketService {
   rpc CreateTicket (CreateTicketRequest) returns (CreateTicketResponse);
   rpc GetTicket (GetTicketRequest) returns (GetTicketResponse);
+  rpc CreatePaymentReceipt (CreatePaymentReceiptRequest) returns (CreatePaymentReceiptResponse);
 }
 
 message TicketCustomization {
@@ -46,4 +47,16 @@ message GetTicketRequest {
 
 message GetTicketResponse {
   Ticket ticket = 1;
+}
+
+message CreatePaymentReceiptRequest {
+  string payment_id = 1;
+  string order_id = 2;
+  int32 amount = 3;
+  string currency = 4;
+  string paid_at = 5;
+}
+
+message CreatePaymentReceiptResponse {
+  string receipt_url = 1;
 }

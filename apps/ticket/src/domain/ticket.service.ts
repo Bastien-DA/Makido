@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 
-import type { Order, Ticket } from './ticket.js';
+import type { Order, PaymentReceipt, Ticket } from './ticket.js';
 
 import { TicketRenderer } from './ports/ticket.renderer.js';
 import { TicketRepository } from './ports/ticket.repository.js';
 import { TicketStorage } from './ports/ticket.storage.js';
+import { createReceiptUrl, isValidReceiptToken } from './receipt-link.js';
 import { InvalidTicketError, TicketNotFoundError } from './ticket.errors.js';
 
 @Injectable()
@@ -43,6 +44,80 @@ export class TicketService {
 
     return ticket;
   }
+
+  async createPaymentReceipt(input: unknown): Promise<string> {
+    const receipt = validatePaymentReceipt(input);
+    const key = paymentReceiptKey(receipt.paymentId);
+    const receiptUrl = createReceiptUrl(receipt.paymentId);
+    await this.storage.save(
+      key,
+      await this.renderer.renderPaymentReceipt(receipt),
+    );
+
+    return receiptUrl;
+  }
+
+  async readPaymentReceipt(paymentId: string, token: string): Promise<Buffer> {
+    if (!/^[a-f\d]{24}$/i.test(paymentId)) {
+      throw new InvalidTicketError('paymentId is invalid');
+    }
+    if (!isValidReceiptToken(paymentId, token)) {
+      throw new InvalidReceiptTokenError();
+    }
+
+    return this.storage.read(paymentReceiptKey(paymentId));
+  }
+}
+
+export class InvalidReceiptTokenError extends Error {
+  override name = 'InvalidReceiptTokenError';
+}
+
+function validatePaymentReceipt(input: unknown): PaymentReceipt {
+  if (!isRecord(input)) {
+    throw new InvalidTicketError('payment receipt is required');
+  }
+  const { paymentId, orderId, amount, currency, paidAt } = input;
+  if (typeof paymentId !== 'string' || !/^[a-f\d]{24}$/i.test(paymentId)) {
+    throw new InvalidTicketError('paymentId must be a MongoDB object id');
+  }
+  if (
+    typeof orderId !== 'string' ||
+    orderId.trim().length === 0 ||
+    orderId.length > 200
+  ) {
+    throw new InvalidTicketError('orderId is invalid');
+  }
+  if (
+    typeof amount !== 'number' ||
+    !Number.isInteger(amount) ||
+    amount <= 0 ||
+    amount > 2 ** 31 - 1
+  ) {
+    throw new InvalidTicketError('amount must be a positive int32 number');
+  }
+  if (typeof currency !== 'string' || !/^[a-z]{3}$/i.test(currency)) {
+    throw new InvalidTicketError('currency must be an ISO 4217 code');
+  }
+  if (typeof paidAt !== 'string') {
+    throw new InvalidTicketError('paidAt must be a valid UTC timestamp');
+  }
+  const date = new Date(paidAt);
+  if (Number.isNaN(date.getTime()) || date.toISOString() !== paidAt) {
+    throw new InvalidTicketError('paidAt must be a valid UTC timestamp');
+  }
+
+  return {
+    paymentId,
+    orderId: orderId.trim(),
+    amount,
+    currency: currency.toLowerCase(),
+    paidAt,
+  };
+}
+
+function paymentReceiptKey(paymentId: string): string {
+  return `payment-${paymentId}.pdf`;
 }
 
 function validate(request: unknown): Order {

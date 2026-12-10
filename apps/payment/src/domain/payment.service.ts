@@ -7,8 +7,10 @@ import {
   PaymentConflictError,
   ProviderUnavailableError,
 } from './payment.errors.js';
+import { GatewayReceiptNotifier } from './ports/gateway-receipt-notifier.js';
 import { PaymentNotifier } from './ports/payment-notifier.js';
 import { PaymentProvider } from './ports/payment-provider.js';
+import { PaymentReceiptProvider } from './ports/payment-receipt-provider.js';
 import { PaymentRepository } from './ports/payment.repository.js';
 
 const DEFAULT_CURRENCY = 'eur';
@@ -26,6 +28,8 @@ export class PaymentService {
     private readonly payments: PaymentRepository,
     private readonly provider: PaymentProvider,
     private readonly notifier: PaymentNotifier,
+    private readonly receipts: PaymentReceiptProvider,
+    private readonly gatewayReceipts: GatewayReceiptNotifier,
   ) {}
 
   async createPayment(request: NewPayment): Promise<CreatedPayment> {
@@ -56,7 +60,7 @@ export class PaymentService {
     if (!payment) {
       const settled = await this.payments.findById(outcome.paymentId);
       if (settled?.status === outcome.status) {
-        await this.notifier.paymentSettled(settled);
+        await this.notifySettled(settled);
 
         return;
       }
@@ -68,7 +72,15 @@ export class PaymentService {
       return;
     }
 
+    await this.notifySettled(payment);
+  }
+
+  private async notifySettled(payment: Payment): Promise<void> {
     await this.notifier.paymentSettled(payment);
+    if (payment.status !== 'SUCCEEDED') return;
+
+    const receiptUrl = await this.receipts.createReceipt(payment);
+    await this.gatewayReceipts.receiptReady(payment, receiptUrl);
   }
 
   /** Saved first, then sent to the provider: a provider failure leaves a trace */
@@ -146,8 +158,10 @@ function validate({ amount, currency, orderId }: NewPayment): NewPayment {
   const cleanOrderId = orderId.trim();
   if (!cleanOrderId) throw new InvalidPaymentError('orderId is required');
 
-  if (!Number.isInteger(amount) || amount <= 0) {
-    throw new InvalidPaymentError('amount must be a positive number of cents');
+  if (!Number.isInteger(amount) || amount <= 0 || amount > 2 ** 31 - 1) {
+    throw new InvalidPaymentError(
+      'amount must be a positive int32 number of cents',
+    );
   }
 
   const cleanCurrency = currency.trim().toLowerCase() || DEFAULT_CURRENCY;

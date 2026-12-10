@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { buffer } from 'node:stream/consumers';
 import PDFDocument from 'pdfkit';
 
-import type { Order } from '../../../domain/ticket.js';
+import type { Order, PaymentReceipt } from '../../../domain/ticket.js';
 
 import { TicketRenderer } from '../../../domain/ports/ticket.renderer.js';
 
@@ -53,6 +53,33 @@ export class PdfkitTicketRenderer extends TicketRenderer {
 
     doc.moveDown(0.5).font('Helvetica-Bold');
     row(doc, 'TOTAL', euros(total));
+    doc.end();
+
+    return pdf;
+  }
+
+  renderPaymentReceipt(receipt: PaymentReceipt): Promise<Buffer> {
+    const height = 190;
+    const doc = new PDFDocument({ margin: MARGIN, size: [WIDTH, height] });
+    const pdf = buffer(doc);
+    const date = new Date(receipt.paidAt).toLocaleString('fr-FR');
+    const amount =
+      receipt.currency === 'eur'
+        ? euros(receipt.amount)
+        : `${(receipt.amount / 100).toFixed(2)} ${receipt.currency.toUpperCase()}`;
+
+    doc.font('Helvetica-Bold').fontSize(14).text('Makido', { align: 'center' });
+    doc
+      .font('Helvetica')
+      .fontSize(9)
+      .text('Reçu de paiement', { align: 'center' })
+      .text(`Commande ${receipt.orderId}`, { align: 'center' })
+      .text(date, { align: 'center' })
+      .moveDown();
+    doc.font('Helvetica-Bold').fontSize(10);
+    row(doc, 'MONTANT', amount);
+    doc.font('Helvetica').fontSize(8);
+    row(doc, 'Paiement', receipt.paymentId);
     doc.end();
 
     return pdf;

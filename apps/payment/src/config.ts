@@ -1,10 +1,12 @@
-import {env, loadEnvFile} from '@makido/config';
+import { env, loadEnvFile } from '@makido/config';
 
 loadEnvFile();
 
 export const config = {
-  payment_webhook_urls: env('PAYMENT_WEBHOOK_URLS', '').split(',').map((url: string) => url.trim())
-      .filter(Boolean),
+  payment_webhook_urls: env('PAYMENT_WEBHOOK_URLS', '')
+    .split(',')
+    .map((url: string) => url.trim())
+    .filter(Boolean),
   checkout: {
     cancelUrl: env(
       'PAYMENT_CANCEL_URL',
@@ -17,6 +19,11 @@ export const config = {
     ttlMinutes: Number(env('PAYMENT_CHECKOUT_TTL_MINUTES', '30')),
   },
   grpcUrl: `0.0.0.0:${env('PAYMENT_GRPC_PORT', '50052')}`,
+  gatewayGrpcUrl: env('GATEWAY_GRPC_URL', 'localhost:50054'),
+  ticketGrpcUrl: env('TICKET_GRPC_URL', 'localhost:50053'),
+  gatewayGrpcServerCaPath: env('GATEWAY_GRPC_SERVER_CA_PATH', ''),
+  paymentGrpcPrivateKeyPath: env('PAYMENT_GRPC_PRIVATE_KEY_PATH', ''),
+  paymentGrpcCertPath: env('PAYMENT_GRPC_CERT_PATH', ''),
   httpPort: Number(env('PAYMENT_HTTP_PORT', '3002')),
   mongoUrl: env('MONGO_PAYMENT_URL', 'mongodb://localhost:27018'),
   stripe: {
