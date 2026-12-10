@@ -1,5 +1,12 @@
 import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 
+export type OrderStatus =
+  | 'COMPLETED'
+  | 'PAID'
+  | 'PAYMENT_FAILED'
+  | 'PENDING_PAYMENT'
+  | 'TICKET_PENDING';
+
 export interface OrderCustomization {
   groupName: string;
   optionName: string;
@@ -44,9 +51,6 @@ export class Order {
   @Column({ type: 'jsonb' })
   items: OrderLine[];
 
-  @Column({ default: false })
-  paymentConfirmed: boolean;
-
-  @Column({ default: false })
-  ticketSent: boolean;
+  @Column({ default: 'PENDING_PAYMENT', length: 32, type: 'varchar' })
+  status: OrderStatus;
 }
