@@ -13,10 +13,11 @@ qu'une nouvelle livraison du même callback Stripe soit dédupliquée côté Com
 Si le webhook Commande échoue, l'erreur remonte au callback Stripe ; une livraison
 répétée renvoie le même événement.
 
-Lorsqu'un paiement réussit, le service demande aussi au service Ticket un reçu
-PDF thermique, récupère son URL signée, puis transmet cette URL et les références
-du paiement à Gateway par gRPC (notification uniquement, Gateway ne persiste pas
-encore les reçus). Le lien expire après
+Lorsqu'un paiement réussit, le service demande au service Ticket de générer un
+reçu PDF thermique. Ticket répond immédiatement avec un accusé de mise en file,
+puis appelle Payment en gRPC une fois le document stocké. Payment transmet alors
+l'URL signée à Gateway par gRPC (notification uniquement, Gateway ne persiste
+pas encore les reçus). Le lien expire après
 `TICKET_RECEIPT_LINK_TTL_SECONDS`. Les callbacks Stripe répétés régénèrent le
 même document et renvoient la notification, ce qui permet de reprendre après
 une indisponibilité de Ticket ou Gateway.

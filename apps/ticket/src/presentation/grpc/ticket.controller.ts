@@ -30,7 +30,7 @@ export class TicketController {
     request: CreateTicketRequest,
   ): Promise<CreateTicketResponse> {
     try {
-      return { ticket: toDto(await this.service.createTicket(request)) };
+      return await this.service.enqueueTicket(request);
     } catch (error) {
       throw toRpcError(error);
     }
@@ -52,7 +52,7 @@ export class TicketController {
     request: CreatePaymentReceiptRequest,
   ): Promise<CreatePaymentReceiptResponse> {
     try {
-      return { receiptUrl: await this.service.createPaymentReceipt(request) };
+      return await this.service.enqueuePaymentReceipt(request);
     } catch (error) {
       throw toRpcError(error);
     }

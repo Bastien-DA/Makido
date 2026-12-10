@@ -77,10 +77,10 @@ class MockNotifier extends PaymentNotifier {
 class MockReceiptProvider extends PaymentReceiptProvider {
   requested = false;
 
-  createReceipt(): Promise<string> {
+  requestReceipt(): Promise<void> {
     this.requested = true;
 
-    return Promise.resolve('https://tickets.example.test/receipts/receipt');
+    return Promise.resolve();
   }
 }
 
@@ -109,21 +109,23 @@ function createService(status: 'FAILED' | 'SUCCEEDED') {
   return { gateway, receipts, service, settledPayment };
 }
 
-await test(
-  'creates a receipt and notifies Gateway only for a successful payment',
-  async () => {
-    const { gateway, receipts, service, settledPayment } =
-      createService('SUCCEEDED');
+await test('creates a receipt and notifies Gateway only for a successful payment', async () => {
+  const { gateway, receipts, service, settledPayment } =
+    createService('SUCCEEDED');
 
-    await service.handleCallback(Buffer.from('{}'), 'signature');
+  await service.handleCallback(Buffer.from('{}'), 'signature');
 
-    assert.equal(receipts.requested, true);
-    assert.deepEqual(gateway.received, {
-      payment: settledPayment,
-      receiptUrl: 'https://tickets.example.test/receipts/receipt',
-    });
-  },
-);
+  assert.equal(receipts.requested, true);
+  assert.equal(gateway.received, undefined);
+  await service.handleReceiptReady({
+    paymentId: settledPayment.id,
+    receiptUrl: `https://tickets.example.test/receipts/${settledPayment.id}?token=signed`,
+  });
+  assert.deepEqual(gateway.received, {
+    payment: settledPayment,
+    receiptUrl: `https://tickets.example.test/receipts/${settledPayment.id}?token=signed`,
+  });
+});
 
 await test('does not create or send a receipt for a failed payment', async () => {
   const { gateway, receipts, service } = createService('FAILED');

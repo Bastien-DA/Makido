@@ -38,7 +38,9 @@ message Ticket {
 }
 
 message CreateTicketResponse {
-  Ticket ticket = 1;
+  // PDF generation is queued; the ticket callback arrives when it is stored
+  bool accepted = 1;
+  string job_id = 2;
 }
 
 message GetTicketRequest {
@@ -58,5 +60,7 @@ message CreatePaymentReceiptRequest {
 }
 
 message CreatePaymentReceiptResponse {
-  string receipt_url = 1;
+  // PDF generation is queued; PaymentReceiptReady arrives when it is stored
+  bool accepted = 1;
+  string job_id = 2;
 }

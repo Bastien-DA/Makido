@@ -19,6 +19,7 @@ service CommandService {
   rpc RemoveArticle (RemoveArticleRequest) returns (RemoveArticleResponse);
   rpc FinalizeCommand (FinalizeCommandRequest) returns (FinalizeCommandResponse);
   rpc PaymentConfirmed (PaymentConfirmedRequest) returns (PaymentConfirmedResponse);
+  rpc TicketReady (TicketReadyRequest) returns (TicketReadyResponse);
 }
 
 message CustomizationSelection {
@@ -50,6 +51,14 @@ message PaymentConfirmedRequest {
 }
 
 message PaymentConfirmedResponse {}
+
+message TicketReadyRequest {
+  // Command order ID used as Ticket's stable job id and signed URL
+  string order_id = 1;
+  string ticket_url = 2;
+}
+
+message TicketReadyResponse {}
 
 message CreateArticleRequest {
   string name = 1;

@@ -1,5 +1,5 @@
 import type { Payment } from '../payment.js';
 
 export abstract class PaymentReceiptProvider {
-  abstract createReceipt(payment: Payment): Promise<string>;
+  abstract requestReceipt(payment: Payment): Promise<void>;
 }

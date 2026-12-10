@@ -1,3 +1,5 @@
+import type { TicketReadyRequest } from '@makido/contracts';
+
 import { status } from '@grpc/grpc-js';
 import { rpcError } from '@makido/contracts/grpc';
 import {
@@ -168,6 +170,32 @@ export class OrdersService {
     }
   }
 
+  async handleTicketReady(input: unknown): Promise<void> {
+    const request = validateTicketReady(input);
+
+    await this.dataSource.transaction(async (manager) => {
+      const orders = manager.getRepository(Order);
+      const order = await orders.findOne({
+        where: { id: request.orderId },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!order) throw new NotFoundException('Commande introuvable.');
+      if (order.status === 'PAYMENT_FAILED') {
+        throw new ConflictException(
+          'Un ticket ne peut pas être associé à une commande dont le paiement a échoué.',
+        );
+      }
+      if (order.status !== 'TICKET_PENDING' && order.status !== 'COMPLETED') {
+        throw new ConflictException("La commande n'attend pas de ticket.");
+      }
+
+      await orders.update(
+        { id: order.id, status: order.status },
+        { status: 'COMPLETED', ticketUrl: request.ticketUrl },
+      );
+    });
+  }
+
   private async recordPaymentEventReceipt(
     manager: EntityManager,
     event: PaymentSettledEvent,
@@ -229,12 +257,6 @@ export class OrdersService {
     }
 
     await this.downstream.createTicket(ticketOrder);
-    await this.dataSource
-      .getRepository(Order)
-      .update(
-        { id: ticketOrder.id, status: 'TICKET_PENDING' },
-        { status: 'COMPLETED' },
-      );
   }
 }
 
@@ -274,4 +296,35 @@ function validatePaymentSettledEvent(input: unknown): PaymentSettledEvent {
 
 function hasReturnedRows(result: unknown): boolean {
   return Array.isArray(result) && result.length > 0;
+}
+
+function validateTicketReady(input: unknown): TicketReadyRequest {
+  if (
+    !isRecord(input) ||
+    typeof input.orderId !== 'string' ||
+    !/^[\w-]{1,200}$/.test(input.orderId) ||
+    typeof input.ticketUrl !== 'string' ||
+    input.ticketUrl.length > 2048
+  ) {
+    throw new BadRequestException('Notification de ticket invalide.');
+  }
+
+  let url: URL;
+  try {
+    url = new URL(input.ticketUrl);
+  } catch {
+    throw new BadRequestException('Lien de ticket invalide.');
+  }
+  const token = url.searchParams.get('token');
+  if (
+    (url.protocol !== 'https:' &&
+      !(url.protocol === 'http:' && url.hostname === 'localhost')) ||
+    url.pathname !== `/tickets/${input.orderId}` ||
+    !token ||
+    token.length > 128
+  ) {
+    throw new BadRequestException('Lien de ticket invalide.');
+  }
+
+  return { orderId: input.orderId, ticketUrl: input.ticketUrl };
 }

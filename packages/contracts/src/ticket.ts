@@ -35,7 +35,8 @@ export interface Ticket {
 }
 
 export interface CreateTicketResponse {
-  ticket: Ticket;
+  accepted: boolean;
+  jobId: string;
 }
 
 export interface GetTicketRequest {
@@ -55,7 +56,8 @@ export interface CreatePaymentReceiptRequest {
 }
 
 export interface CreatePaymentReceiptResponse {
-  receiptUrl: string;
+  accepted: boolean;
+  jobId: string;
 }
 
 export interface TicketServiceClient {

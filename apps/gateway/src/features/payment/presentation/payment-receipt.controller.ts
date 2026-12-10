@@ -43,7 +43,8 @@ function isValidRequest(value: unknown): value is PaymentReceiptReadyRequest {
     typeof request.currency !== 'string' ||
     !/^[a-z]{3}$/i.test(request.currency) ||
     typeof request.paidAt !== 'string' ||
-    request.amount > 2 ** 31 - 1
+    request.amount > 2 ** 31 - 1 ||
+    request.receiptUrl.length > 2048
   ) {
     return false;
   }
@@ -63,7 +64,8 @@ function isValidRequest(value: unknown): value is PaymentReceiptReadyRequest {
       (url.protocol === 'https:' ||
         (url.protocol === 'http:' && url.hostname === 'localhost')) &&
       url.pathname === `/receipts/${request.paymentId}` &&
-      url.searchParams.has('token')
+      Boolean(url.searchParams.get('token')) &&
+      (url.searchParams.get('token')?.length ?? 0) <= 128
     );
   } catch {
     return false;

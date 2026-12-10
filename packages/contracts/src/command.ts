@@ -76,6 +76,13 @@ export interface FinalizeCommandResponse {
   shortReference: string;
 }
 
+export interface TicketReadyRequest {
+  orderId: string;
+  ticketUrl: string;
+}
+
+export type TicketReadyResponse = Record<string, never>;
+
 export interface FindArticleByIdRequest {
   id: string;
 }
@@ -93,6 +100,7 @@ export interface CommandServiceClient {
   finalizeCommand(
     request: FinalizeCommandRequest,
   ): Observable<FinalizeCommandResponse>;
+  ticketReady(request: TicketReadyRequest): Observable<TicketReadyResponse>;
   getArticles(request: GetArticlesRequest): Observable<GetArticlesResponse>;
   findArticleById(request: FindArticleByIdRequest): Observable<Article>;
   updateArticleAvailability(

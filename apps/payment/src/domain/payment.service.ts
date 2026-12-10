@@ -75,12 +75,24 @@ export class PaymentService {
     await this.notifySettled(payment);
   }
 
+  async handleReceiptReady(input: unknown): Promise<void> {
+    const callback = validateReceiptReady(input);
+
+    const payment = await this.payments.findById(callback.paymentId);
+    if (payment?.status !== 'SUCCEEDED') {
+      throw new PaymentConflictError(
+        'Receipt callback received for a payment that is not successful',
+      );
+    }
+
+    await this.gatewayReceipts.receiptReady(payment, callback.receiptUrl);
+  }
+
   private async notifySettled(payment: Payment): Promise<void> {
     await this.notifier.paymentSettled(payment);
     if (payment.status !== 'SUCCEEDED') return;
 
-    const receiptUrl = await this.receipts.createReceipt(payment);
-    await this.gatewayReceipts.receiptReady(payment, receiptUrl);
+    await this.receipts.requestReceipt(payment);
   }
 
   /** Saved first, then sent to the provider: a provider failure leaves a trace */
@@ -170,4 +182,42 @@ function validate({ amount, currency, orderId }: NewPayment): NewPayment {
   }
 
   return { amount, currency: cleanCurrency, orderId: cleanOrderId };
+}
+
+function validateReceiptReady(input: unknown): {
+  paymentId: string;
+  receiptUrl: string;
+} {
+  if (
+    typeof input !== 'object' ||
+    input === null ||
+    Array.isArray(input) ||
+    !('paymentId' in input) ||
+    !('receiptUrl' in input) ||
+    typeof input.paymentId !== 'string' ||
+    !/^[a-f\d]{24}$/i.test(input.paymentId) ||
+    typeof input.receiptUrl !== 'string' ||
+    input.receiptUrl.length > 2048
+  ) {
+    throw new InvalidPaymentError('Invalid payment receipt callback');
+  }
+
+  let url: URL;
+  try {
+    url = new URL(input.receiptUrl);
+  } catch {
+    throw new InvalidPaymentError('Invalid payment receipt URL');
+  }
+  const token = url.searchParams.get('token');
+  if (
+    (url.protocol !== 'https:' &&
+      !(url.protocol === 'http:' && url.hostname === 'localhost')) ||
+    url.pathname !== `/receipts/${input.paymentId}` ||
+    !token ||
+    token.length > 128
+  ) {
+    throw new InvalidPaymentError('Invalid payment receipt URL');
+  }
+
+  return { paymentId: input.paymentId, receiptUrl: input.receiptUrl };
 }

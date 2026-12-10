@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { seedArticles } from '../../fixtures/articles.js';
 import { InitialOrders1760000000000 } from '../../migrations/initial-orders.js';
 import { PaymentEventReceipts1765000000000 } from '../../migrations/payment-event-receipts.js';
+import { TicketUrl1766000000000 } from '../../migrations/ticket-url.js';
 import { Article } from '../articles/entities/article.entity.js';
 import { DownstreamService } from './domain/services/downstream.service.js';
 import { OrdersService } from './domain/services/orders.service.js';
@@ -38,7 +39,11 @@ describe.skipIf(!port)('order persistence against isolated PostgreSQL', () => {
     password: 'isolated_test',
     database: 'isolated_test',
     entities: [Article, Order, OrderCounter, PaymentEventReceipt],
-    migrations: [InitialOrders1760000000000, PaymentEventReceipts1765000000000],
+    migrations: [
+      InitialOrders1760000000000,
+      PaymentEventReceipts1765000000000,
+      TicketUrl1766000000000,
+    ],
   });
   let service: OrdersService;
 
@@ -81,7 +86,7 @@ describe.skipIf(!port)('order persistence against isolated PostgreSQL', () => {
     ).rejects.toThrow();
   });
 
-  it('deduplicates a payment event and creates one ticket', async () => {
+  it('keeps an order pending until its asynchronous ticket callback arrives', async () => {
     downstream.createTicket.mockClear();
     const input = request();
     await service.finalize(input);
@@ -104,16 +109,25 @@ describe.skipIf(!port)('order persistence against isolated PostgreSQL', () => {
       "L'identifiant d'événement est déjà associé à un contenu différent.",
     );
 
+    const queued = await database
+      .getRepository(Order)
+      .findOneByOrFail({ id: stored.id });
+    expect(queued.status).toBe('TICKET_PENDING');
+    await service.handleTicketReady({
+      orderId: stored.id,
+      ticketUrl: `https://tickets.example.test/tickets/${stored.id}?token=signed`,
+    });
     const completed = await database
       .getRepository(Order)
       .findOneByOrFail({ id: stored.id });
     expect(completed.status).toBe('COMPLETED');
+    expect(completed.ticketUrl).toContain(`/tickets/${stored.id}?token=`);
     expect(
       await database
         .getRepository(PaymentEventReceipt)
         .countBy({ eventId: event.eventId }),
     ).toBe(1);
-    expect(downstream.createTicket).toHaveBeenCalledTimes(1);
+    expect(downstream.createTicket).toHaveBeenCalledTimes(2);
   });
 
   it('keeps a failed ticket in TICKET_PENDING and retries it on event redelivery', async () => {
@@ -142,6 +156,14 @@ describe.skipIf(!port)('order persistence against isolated PostgreSQL', () => {
 
     await service.handlePaymentSettled(event);
 
+    const queued = await database
+      .getRepository(Order)
+      .findOneByOrFail({ id: stored.id });
+    expect(queued.status).toBe('TICKET_PENDING');
+    await service.handleTicketReady({
+      orderId: stored.id,
+      ticketUrl: `https://tickets.example.test/tickets/${stored.id}?token=signed`,
+    });
     const completed = await database
       .getRepository(Order)
       .findOneByOrFail({ id: stored.id });

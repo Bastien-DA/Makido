@@ -30,7 +30,7 @@ export class TicketPaymentReceiptProvider
       this.grpcClient.getService<TicketServiceClient>('TicketService');
   }
 
-  async createReceipt(payment: Payment): Promise<string> {
+  async requestReceipt(payment: Payment): Promise<void> {
     const request: CreatePaymentReceiptRequest = {
       paymentId: payment.id,
       orderId: payment.orderId,
@@ -41,7 +41,8 @@ export class TicketPaymentReceiptProvider
     const response = await firstValueFrom(
       this.ticketService.createPaymentReceipt(request).pipe(timeout(10_000)),
     );
-
-    return response.receiptUrl;
+    if (!response.accepted || !response.jobId) {
+      throw new Error('Ticket service did not accept the receipt job');
+    }
   }
 }

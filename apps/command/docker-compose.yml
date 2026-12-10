@@ -18,6 +18,7 @@ services:
       - GRPC_CERT_PATH=/run/secrets/grpc/command.crt
       - GRPC_PRIVATE_KEY_PATH=/run/secrets/grpc/command.key
       - GRPC_CLIENT_CA_PATH=/run/secrets/grpc/client-ca.crt
+      - TICKET_CLIENT_CA_PATH=${TICKET_CLIENT_CA_PATH:-}
       - PAYMENT_CLIENT_CA_PATH=/run/secrets/grpc/payment-ca.crt
       - GRPC_SERVER_CA_PATH=/run/secrets/grpc/server-ca.crt
     volumes:

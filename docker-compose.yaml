@@ -2,6 +2,18 @@ include:
   - apps/command/docker-compose.yml
 
 services:
+  ticket-redis:
+    image: redis:8-alpine
+    ports: ['${TICKET_REDIS_PORT:-6379}:6379']
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - ticket-redis:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
   payment-db:
     image: mongo:8
     ports: ['${PAYMENT_DB_PORT:-27018}:27017']
@@ -42,6 +54,7 @@ configs:
 
 volumes:
   pgdata:
+  ticket-redis:
   payment-db:
   ticket-db:
   ticket-s3:
