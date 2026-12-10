@@ -350,7 +350,7 @@ L'application React/Vite regroupe tous les frontends dans `apps/spa` et utilise 
 pnpm --filter @makido/spa dev
 ```
 
-Elle propose trois pages : accueil (`/`), borne (`/borne`) et cuisine (`/cuisine`). La borne couvre le parcours complet, du catalogue à la confirmation ; le suivi en cuisine reste à développer. Par défaut, la SPA utilise des données simulées et ne nécessite pas la Gateway : voir [apps/spa/README.md](apps/spa/README.md).
+Elle propose trois pages : accueil (`/`), borne (`/borne`) et cuisine (`/cuisine`). La borne couvre le parcours complet, du catalogue à la confirmation ; la cuisine affiche les commandes à préparer et à remettre, avec leurs compteurs. Par défaut, la SPA utilise des données simulées et ne nécessite pas la Gateway : voir [apps/spa/README.md](apps/spa/README.md).
 
 En production, configurer le serveur web pour renvoyer `index.html` sur ces routes afin de permettre leur accès direct et leur rechargement.
 

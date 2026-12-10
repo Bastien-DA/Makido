@@ -5,7 +5,7 @@ import { useDependencies } from '@/core/dependencies/DependenciesContext';
 import { useCart } from '@/features/cart/presentation/CartContext';
 import { paths } from '@/shared/paths';
 import { buttonStyles } from '@/shared/ui/button-styles';
-import { SakuraBranch, Sunrise, Waves } from '@/shared/ui/Decor';
+import { SakuraBranch, Sunrise, WaveCounter } from '@/shared/ui/Decor';
 import { Icon } from '@/shared/ui/Icon';
 
 import { formatOrderNumber, type Order } from '../../domain/order';
@@ -65,12 +65,12 @@ function OrderStatus({ order }: Readonly<OrderStatusProps>) {
         <StatusScreen
           emblem={<Icon name="check" className="size-28" />}
           text="Merci pour votre confiance"
-          title="Commande confirmée !"
+          title="Commande confirmée"
         >
           <OrderNumber reference={order.reference} />
           <p className="text-lg text-muted" role="status">
             {isTicketReady
-              ? 'Votre ticket est prêt.'
+              ? 'Votre ticket est prêt'
               : 'Votre ticket est en préparation…'}
           </p>
           {homeButton}
@@ -110,10 +110,8 @@ function OrderStatus({ order }: Readonly<OrderStatusProps>) {
     case 'waiting': {
       return (
         <StatusScreen
-          emblem={
-            <Icon name="card" className="size-24 motion-safe:animate-pulse" />
-          }
-          text="Nous attendons la confirmation de votre paiement."
+          emblem={<Icon name="card" className="size-24" />}
+          text="Nous attendons la confirmation de votre paiement"
           title="Paiement en cours…"
         />
       );
@@ -127,9 +125,9 @@ interface OrderNumberProps {
 
 function OrderNumber({ reference }: Readonly<OrderNumberProps>) {
   return (
-    <p className="w-full max-w-md rounded-3xl bg-cream px-8 py-6 text-xl text-onyx">
+    <p className="w-full max-w-md rounded-2xl bg-cream px-8 py-6 text-xl text-onyx">
       Votre numéro de commande
-      <strong className="block text-6xl font-semibold">
+      <strong className="mt-1 block text-6xl font-medium tabular-nums">
         {formatOrderNumber(reference)}
       </strong>
     </p>
@@ -150,16 +148,17 @@ function StatusScreen({
   title,
 }: Readonly<StatusScreenProps>) {
   return (
-    <main className="relative isolate flex h-full flex-col items-center gap-8 overflow-x-hidden overflow-y-auto px-6 pt-32 pb-10 text-center">
-      <Sunrise className="top-0 left-1/2 -z-10 w-[29rem] max-w-none -translate-x-1/2" />
-      <SakuraBranch className="top-24 left-0 -z-10 w-48 @xl:w-64" />
-      <Waves side="left" className="bottom-0 -z-10 h-72 w-96" />
-      <Waves side="right" className="bottom-0 -z-10 h-72 w-96" />
-      <div className="grid size-48 shrink-0 place-items-center rounded-full border-4 border-cream bg-onyx/90">
-        {emblem}
+    <main className="relative isolate flex h-full flex-col items-center justify-center-safe gap-8 overflow-x-hidden overflow-y-auto px-6 py-10 text-center">
+      <WaveCounter />
+      <div className="relative isolate grid size-104 max-w-full shrink-0 place-items-center">
+        <Sunrise className="inset-0 -z-10 size-full" />
+        <SakuraBranch className="top-20 -left-28 -z-10 w-48 @xl:w-56" />
+        <div className="grid size-48 place-items-center rounded-full border-4 border-cream bg-onyx">
+          {emblem}
+        </div>
       </div>
-      <div className="mt-24" role="status">
-        <h1 className="text-4xl font-semibold text-balance">{title}</h1>
+      <div role="status">
+        <h1 className="text-4xl font-medium text-balance">{title}</h1>
         <p className="mt-2 text-xl text-balance text-muted">{text}</p>
       </div>
       {children}

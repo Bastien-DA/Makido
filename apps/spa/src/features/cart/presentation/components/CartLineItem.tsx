@@ -20,17 +20,17 @@ export function CartLineItem({
   const details = describeSelections(article, selections);
 
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line/60 bg-panel/90 p-3">
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line/60 bg-panel p-4">
       <Picture
         alt=""
-        className="bg-linear-to-br from-[#33211d] to-[#171110] size-20 shrink-0 rounded-xl @xl:size-24"
+        className="size-20 shrink-0 rounded-xl @xl:size-24"
         icon={categoryOf(article.category).icon}
         src={article.imageUrl}
       />
       <div className="min-w-32 flex-1">
         <h2 className="text-lg font-medium">{article.name}</h2>
         {details !== '' && <p className="text-sm text-muted">{details}</p>}
-        <p className="text-lg font-medium">
+        <p className="mt-1 text-lg font-medium tabular-nums">
           {formatPrice(lineTotalCents(line))}
         </p>
       </div>
@@ -43,7 +43,7 @@ export function CartLineItem({
         />
         <button
           aria-label={`Supprimer : ${article.name}`}
-          className="grid size-12 place-items-center rounded-full bg-brand/20 text-[#ff6b73]"
+          className="grid size-12 place-items-center rounded-xl text-muted active:bg-raised"
           type="button"
           onClick={() => {
             onQuantityChange(0);

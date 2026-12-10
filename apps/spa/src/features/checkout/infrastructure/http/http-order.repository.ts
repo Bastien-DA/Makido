@@ -36,23 +36,21 @@ export class HttpOrderRepository implements OrderRepository {
     reference: string,
     onEvent: (event: OrderEvent) => void,
   ): () => void {
-    const stream = this.http.openEventStream(
-      `/orders/${encodeURIComponent(reference)}/events`,
-    );
-    stream.addEventListener('payment', (message: MessageEvent<string>) => {
-      const { status } = JSON.parse(message.data) as PaymentEventDto;
-      if (status === 'SUCCEEDED') {
-        onEvent('PAYMENT_SUCCEEDED');
-      } else if (status === 'FAILED') {
-        onEvent('PAYMENT_FAILED');
-      }
+    return this.http.listen({
+      events: {
+        payment: (data) => {
+          const { status } = data as PaymentEventDto;
+          if (status === 'SUCCEEDED') {
+            onEvent('PAYMENT_SUCCEEDED');
+          } else if (status === 'FAILED') {
+            onEvent('PAYMENT_FAILED');
+          }
+        },
+        ticket: () => {
+          onEvent('TICKET_READY');
+        },
+      },
+      path: `/orders/${encodeURIComponent(reference)}/events`,
     });
-    stream.addEventListener('ticket', () => {
-      onEvent('TICKET_READY');
-    });
-
-    return () => {
-      stream.close();
-    };
   }
 }

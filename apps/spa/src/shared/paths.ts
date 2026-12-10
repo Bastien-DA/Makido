@@ -1,4 +1,4 @@
-/** Routes of the kiosk, in the order of the customer journey */
+/** Routes of the kiosk, in the order of the customer journey, then the kitchen */
 export const paths = {
   home: '/borne',
   categories: '/borne/categories',
@@ -8,4 +8,5 @@ export const paths = {
   serviceMode: '/borne/mode',
   payment: '/borne/paiement',
   order: '/borne/commande',
+  kitchen: '/cuisine',
 };

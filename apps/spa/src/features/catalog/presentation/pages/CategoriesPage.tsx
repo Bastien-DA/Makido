@@ -11,7 +11,6 @@ import { categories } from '../categories';
 export function CategoriesPage() {
   return (
     <Screen
-      backTo={paths.home}
       subtitle="Choisissez une catégorie"
       title="Nos catégories"
       footer={
@@ -25,16 +24,16 @@ export function CategoriesPage() {
         {categories.map((category) => (
           <li key={category.slug}>
             <Link
-              className="flex h-full flex-col overflow-hidden rounded-2xl border border-line/60 bg-panel"
+              className="flex h-full flex-col gap-4 rounded-2xl border border-line/60 bg-panel p-4 active:bg-raised"
               to={paths.category(category.slug)}
             >
               <Picture
                 alt=""
-                className="bg-linear-to-br from-[#33211d] to-[#171110] min-h-0 flex-1"
+                className="min-h-0 flex-1"
                 icon={category.icon}
                 src={category.imageUrl}
               />
-              <span className="py-3 text-center text-lg font-medium @xl:text-xl">
+              <span className="text-center text-xl font-medium">
                 {category.label}
               </span>
             </Link>

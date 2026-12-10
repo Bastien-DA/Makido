@@ -25,7 +25,6 @@ export function ServiceModePage() {
 
   return (
     <Screen
-      backTo={paths.cart}
       subtitle="Choisissez votre mode de commande"
       title="Sur place ou à emporter ?"
       footer={
@@ -45,28 +44,30 @@ export function ServiceModePage() {
         </>
       }
     >
-      <fieldset className="grid grid-cols-2 gap-4 pt-6 @xl:gap-6">
-        <legend className="sr-only">Mode de commande</legend>
-        {modes.map((mode) => (
-          <label
-            key={mode.value}
-            className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-5 rounded-3xl border-2 border-line/60 bg-panel/90 text-xl font-medium has-checked:border-brand has-checked:bg-[#2a1112] @xl:text-2xl"
-          >
-            <input
-              checked={cart.serviceMode === mode.value}
-              className="sr-only"
-              name="service-mode"
-              type="radio"
-              value={mode.value}
-              onChange={() => {
-                chooseServiceMode(mode.value);
-              }}
-            />
-            <Icon name={mode.icon} className="size-24 @xl:size-32" />
-            {mode.label}
-          </label>
-        ))}
-      </fieldset>
+      <div className="grid min-h-full content-center">
+        <fieldset className="grid grid-cols-2 gap-4">
+          <legend className="sr-only">Mode de commande</legend>
+          {modes.map((mode) => (
+            <label
+              key={mode.value}
+              className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-5 rounded-2xl border-2 border-line/60 bg-panel text-xl font-medium has-checked:border-brand has-checked:bg-[#2a1112] @xl:text-2xl"
+            >
+              <input
+                checked={cart.serviceMode === mode.value}
+                className="sr-only"
+                name="service-mode"
+                type="radio"
+                value={mode.value}
+                onChange={() => {
+                  chooseServiceMode(mode.value);
+                }}
+              />
+              <Icon name={mode.icon} className="size-20 @xl:size-24" />
+              {mode.label}
+            </label>
+          ))}
+        </fieldset>
+      </div>
     </Screen>
   );
 }

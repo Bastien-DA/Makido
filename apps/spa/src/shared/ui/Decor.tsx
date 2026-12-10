@@ -14,17 +14,12 @@ export function SakuraBranch({ className = '' }: Readonly<DecorProps>) {
   );
 }
 
-/**
- * Wave pattern that fades out from the bottom corner it is placed in, or from
- * the middle of the side when it floats above other content.
- */
+/** Wave pattern that fades out from the bottom corner it is placed in */
 export function Waves({
   className = '',
-  floating = false,
   side,
-}: Readonly<DecorProps & { floating?: boolean; side: 'left' | 'right' }>) {
-  const origin = floating ? side : `bottom ${side}`;
-  const maskImage = `radial-gradient(ellipse at ${origin}, #000 30%, transparent 70%)`;
+}: Readonly<DecorProps & { side: 'left' | 'right' }>) {
+  const maskImage = `radial-gradient(ellipse at bottom ${side}, #000 30%, transparent 70%)`;
 
   return (
     <div
@@ -35,7 +30,17 @@ export function Waves({
   );
 }
 
-/** Red sun with brushed edges, and the torii standing in front of it */
+/** The edge of the counter: waves along the bottom of every kiosk screen */
+export function WaveCounter() {
+  return (
+    <div
+      aria-hidden="true"
+      className="waves pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-60 mask-t-from-0% opacity-35"
+    />
+  );
+}
+
+/** Red sun with brushed edges */
 export function Sunrise({ className = '' }: Readonly<DecorProps>) {
   return (
     <svg
@@ -69,11 +74,6 @@ export function Sunrise({ className = '' }: Readonly<DecorProps>) {
           strokeDasharray="420 130 260 271"
           strokeWidth="5"
         />
-      </g>
-      <g fill="#170607">
-        <path d="M222 82c50 16 110 10 172-26l-8 34c-50 22-104 26-156 14z" />
-        <path d="M244 136h136v16H244z" />
-        <path d="M264 100h18l-6 240h-22zM344 96h18l10 244h-22zM304 106h16v34h-16z" />
       </g>
     </svg>
   );

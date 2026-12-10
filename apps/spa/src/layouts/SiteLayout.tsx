@@ -14,7 +14,7 @@ export function SiteLayout() {
             Accueil
           </NavLink>
           <NavLink to={paths.home}>Borne</NavLink>
-          <NavLink to="/cuisine">Cuisine</NavLink>
+          <NavLink to={paths.kitchen}>Cuisine</NavLink>
         </nav>
       </header>
       <main>

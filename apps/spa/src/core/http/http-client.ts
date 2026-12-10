@@ -13,7 +13,15 @@ interface GetOptions {
   signal?: AbortSignal;
 }
 
+interface ListenOptions {
+  /** One handler per event name, called with the decoded JSON */
+  events: Record<string, (data: unknown) => void>;
+  onConnectionChange?: (isConnected: boolean) => void;
+  path: string;
+}
+
 const REQUEST_TIMEOUT_MS = 15_000;
+const RECONNECT_DELAY_MS = 3000;
 
 /** Thin wrapper around fetch, shared by every HTTP repository */
 export class HttpClient {
@@ -37,9 +45,38 @@ export class HttpClient {
     });
   }
 
-  /** Server-Sent Events stream, the caller has to close it */
-  openEventStream(path: string): EventSource {
-    return new EventSource(`${this.baseUrl}${path}`);
+  /**
+   * Listens to Server-Sent Events until the returned function is called. The
+   * browser reconnects after a network cut, but gives up when the server answers
+   * with an error (a gateway restarting): the stream is then opened again here.
+   */
+  listen({ events, onConnectionChange, path }: ListenOptions): () => void {
+    let stream: EventSource;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const open = () => {
+      stream = new EventSource(`${this.baseUrl}${path}`);
+      stream.addEventListener('open', () => {
+        onConnectionChange?.(true);
+      });
+      stream.addEventListener('error', () => {
+        onConnectionChange?.(false);
+        if (stream.readyState === EventSource.CLOSED) {
+          timer = setTimeout(open, RECONNECT_DELAY_MS);
+        }
+      });
+      for (const [name, handle] of Object.entries(events)) {
+        stream.addEventListener(name, (message: MessageEvent<string>) => {
+          handle(JSON.parse(message.data));
+        });
+      }
+    };
+    open();
+
+    return () => {
+      clearTimeout(timer);
+      stream.close();
+    };
   }
 
   private async request<T>(path: string, init: RequestInit): Promise<T> {

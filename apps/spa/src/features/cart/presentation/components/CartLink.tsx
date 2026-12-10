@@ -10,7 +10,10 @@ export function CartLink() {
   const { articleCount } = useCart();
 
   return (
-    <Link className={buttonStyles.primary} to={paths.cart}>
+    <Link
+      className={articleCount > 0 ? buttonStyles.primary : buttonStyles.outline}
+      to={paths.cart}
+    >
       Voir mon panier
       {articleCount > 0 && ` (${articleCount})`}
       <Icon name="cart" />

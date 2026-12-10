@@ -10,7 +10,7 @@ interface QuantityStepperProps {
 }
 
 const button =
-  'grid size-12 place-items-center rounded-full border border-line bg-onyx disabled:opacity-35';
+  'grid size-12 place-items-center rounded-xl border border-line bg-raised disabled:opacity-35';
 
 export function QuantityStepper({
   label,

@@ -12,6 +12,17 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:3000',
         changeOrigin: true,
+        // Without this, the browser never learns that the gateway stopped and its
+        // event streams (SSE) stay open on nothing
+        configure: (proxy) => {
+          proxy.on('proxyRes', (gatewayResponse, _request, response) => {
+            gatewayResponse.on('close', () => {
+              if (!gatewayResponse.complete) {
+                response.destroy();
+              }
+            });
+          });
+        },
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },

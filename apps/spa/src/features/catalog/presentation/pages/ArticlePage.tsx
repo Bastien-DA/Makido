@@ -33,7 +33,6 @@ export function ArticlePage() {
 
   return (
     <Screen
-      backTo={paths.categories}
       footer={<BackLink to={paths.categories} />}
       subtitle="Choisissez vos options"
       title="Personnalisation"
@@ -63,7 +62,6 @@ function ArticleCustomization({
 
   return (
     <Screen
-      backTo={categoryPath}
       subtitle="Choisissez vos options"
       title={
         article.category === 'BURGER'
@@ -87,22 +85,25 @@ function ArticleCustomization({
               void navigate(categoryPath);
             }}
           >
-            Ajouter • {formatPrice(unitPriceCents(article, selections))}
+            Ajouter
+            <span className="tabular-nums">
+              {formatPrice(unitPriceCents(article, selections))}
+            </span>
             <Icon name="cart" />
           </button>
         </>
       }
     >
-      <div className="relative isolate mx-auto mb-3 h-60 max-w-xl">
-        <Sunrise className="top-0 right-6 -z-10 size-60 opacity-80" />
+      <div className="relative isolate mb-4 grid h-72 place-items-center">
+        <Sunrise className="-z-10 size-72" />
         <Picture
           alt={article.name}
-          className="mx-auto h-full w-80 rounded-3xl"
+          className="h-44 w-72"
           icon={category.icon}
           src={article.imageUrl}
         />
       </div>
-      <div className="mb-4 text-center">
+      <div className="mb-6 text-center">
         <h2 className="text-2xl font-medium">{article.name}</h2>
         {article.description !== '' && (
           <p className="text-muted">{article.description}</p>
@@ -113,7 +114,7 @@ function ArticleCustomization({
           </p>
         )}
       </div>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         {article.customizations.map((group) => (
           <CustomizationGroupField
             key={group.id}

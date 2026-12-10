@@ -1,9 +1,9 @@
 import { Link } from 'react-router';
 
+import { formatPrice } from '@/core/utils/format-price';
 import { findNewest } from '@/features/catalog/domain/article';
 import { useArticlesByCategory } from '@/features/catalog/presentation/hooks/use-articles';
 import { paths } from '@/shared/paths';
-import { Waves } from '@/shared/ui/Decor';
 import { Icon } from '@/shared/ui/Icon';
 import { Picture } from '@/shared/ui/Picture';
 
@@ -17,31 +17,21 @@ export function NewArticleBanner() {
 
   return (
     <Link
-      className="relative isolate mt-4 grid min-h-48 grid-cols-[1.3fr_1fr] items-stretch overflow-hidden rounded-3xl border border-line bg-linear-to-r from-[#1d1110] via-[#471a1e] to-[#5d2024]"
+      className="mt-4 grid max-h-72 min-h-48 flex-1 grid-cols-[1.4fr_1fr] gap-4 rounded-2xl border border-line/60 bg-panel p-6 active:bg-raised"
       to={paths.article(article.id)}
     >
-      <Waves side="left" className="bottom-0 -z-10 h-28 w-56" />
-      <span className="flex flex-col items-start justify-center gap-1.5 py-3 pl-6">
-        <span className="-rotate-6 rounded-full bg-brand px-5 py-1 font-brush text-xl">
-          Nouveau !
-        </span>
-        <span className="-rotate-3 font-brush text-[clamp(1.8rem,5.6cqw,2.7rem)] leading-tight">
-          {article.name}
-        </span>
-        <span className="text-base text-muted">
-          Un goût unique, inspiré du Japon
-        </span>
-        <span className="mt-1 inline-flex items-center gap-2 rounded-full bg-cream px-5 py-2 font-medium text-onyx">
-          Découvrir
-          <Icon name="arrow-right" className="size-5" />
+      <span className="flex flex-col items-start justify-center">
+        <span className="text-muted">Nouveau</span>
+        <span className="mt-1 text-3xl font-medium">{article.name}</span>
+        {article.description !== '' && (
+          <span className="mt-2 text-muted">{article.description}</span>
+        )}
+        <span className="mt-4 flex items-center gap-3 text-2xl font-medium tabular-nums">
+          {formatPrice(article.priceCents)}
+          <Icon name="arrow-right" />
         </span>
       </span>
-      <Picture
-        alt=""
-        className="m-4 rounded-2xl"
-        icon="burger"
-        src={article.imageUrl}
-      />
+      <Picture alt="" icon="burger" src={article.imageUrl} />
     </Link>
   );
 }
