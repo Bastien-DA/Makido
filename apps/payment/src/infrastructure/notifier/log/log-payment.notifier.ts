@@ -10,7 +10,7 @@ export class LogPaymentNotifier extends PaymentNotifier {
 
   paymentSettled(payment: Payment): Promise<void> {
     this.logger.log(
-      `Payment ${payment.id} of order ${payment.orderId} is ${payment.status}`,
+      `Payment ${payment.id} of command ${payment.commandId} is ${payment.status}`,
     );
 
     return Promise.resolve();

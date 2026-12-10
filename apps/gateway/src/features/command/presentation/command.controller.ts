@@ -1,6 +1,8 @@
 import type {
   FinalizeCommandRequest,
   FinalizeCommandResponse,
+  RequestedCustomization,
+  RequestedLine,
 } from '@makido/contracts';
 import {
   Body,

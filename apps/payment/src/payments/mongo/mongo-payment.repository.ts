@@ -28,9 +28,9 @@ export class MongoPaymentRepository extends PaymentRepository {
     return toPaymentOrUndefined(await this.payments.findById(id).exec());
   }
 
-  async findPendingByOrderId(orderId: string): Promise<Payment | undefined> {
+  async findPendingByCommandId(commandId: string): Promise<Payment | undefined> {
     return toPaymentOrUndefined(
-      await this.payments.findOne({ orderId, status: 'PENDING' }).exec(),
+      await this.payments.findOne({ commandId, status: 'PENDING' }).exec(),
     );
   }
 
@@ -73,7 +73,7 @@ function toPayment(document: PaymentDocument): Payment {
     currency: document.currency,
     externalId: document.externalId,
     id: document._id.toString(),
-    orderId: document.orderId,
+    commandId: document.commandId,
     status: document.status,
     updatedAt: document.updatedAt,
   };

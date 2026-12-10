@@ -30,7 +30,7 @@ export class MongoPaymentRepository extends PaymentRepository {
       // The unique index on PENDING payments: two calls at the same time
       if (isDuplicateKeyError(error)) {
         throw new PaymentConflictError(
-          `Order ${data.orderId} already has a pending payment`,
+          `Command ${data.commandId} already has a pending payment`,
         );
       }
       throw error;
@@ -43,9 +43,9 @@ export class MongoPaymentRepository extends PaymentRepository {
     return toPaymentOrUndefined(await this.payments.findById(id).exec());
   }
 
-  async findPendingByOrderId(orderId: string): Promise<Payment | undefined> {
+  async findPendingByCommandId(commandId: string): Promise<Payment | undefined> {
     return toPaymentOrUndefined(
-      await this.payments.findOne({ orderId, status: 'PENDING' }).exec(),
+      await this.payments.findOne({ commandId, status: 'PENDING' }).exec(),
     );
   }
 
@@ -92,7 +92,7 @@ function toPayment(document: PaymentDocument): Payment {
     currency: document.currency,
     externalId: document.externalId,
     id: document._id.toString(),
-    orderId: document.orderId,
+    commandId: document.commandId,
     status: document.status,
     updatedAt: document.updatedAt,
   };

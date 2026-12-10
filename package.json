@@ -2,7 +2,7 @@
   "name": "@makido/root",
   "version": "0.0.1",
   "private": true,
-  "description": "Complete order management kit for fast food",
+  "description": "Complete command management kit for fast food",
   "type": "module",
   "packageManager": "pnpm@11.22.0",
   "engines": {

@@ -11,9 +11,9 @@ export interface Payment {
   /** The payment id at the provider, set once the payment is initiated */
   externalId?: string;
   id: string;
-  orderId: string;
+  commandId: string;
   status: PaymentStatus;
   updatedAt: Date;
 }
 
-export type NewPayment = Pick<Payment, 'amount' | 'currency' | 'orderId'>;
+export type NewPayment = Pick<Payment, 'amount' | 'commandId' | 'currency'>;

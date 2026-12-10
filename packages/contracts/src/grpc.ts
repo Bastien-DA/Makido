@@ -8,7 +8,7 @@ import {
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-export type GrpcPackage = 'command' | 'gateway' | 'payment' | 'ticket';
+export type GrpcPackage = 'article' | 'command' | 'payment' | 'ticket';
 
 const PROTO_DIR = fileURLToPath(new URL('../proto/', import.meta.url));
 

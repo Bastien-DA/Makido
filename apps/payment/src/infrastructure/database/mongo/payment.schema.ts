@@ -18,7 +18,7 @@ export class MongoPayment {
   externalId?: string;
 
   @Prop({ required: true, type: String })
-  orderId!: string;
+  commandId!: string;
 
   @Prop({ default: 'PENDING', enum: STATUSES, required: true, type: String })
   status!: PaymentStatus;
@@ -29,6 +29,6 @@ export class MongoPayment {
 export const MongoPaymentSchema = SchemaFactory.createForClass(MongoPayment);
 
 MongoPaymentSchema.index(
-  { orderId: 1 },
+  { commandId: 1 },
   { partialFilterExpression: { status: 'PENDING' }, unique: true },
 );

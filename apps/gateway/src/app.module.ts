@@ -1,5 +1,6 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 
+import { ArticleClientModule } from './core/article-client.module.js';
 import { CommandClientModule } from './core/command-client.module.js';
 import { RequestLoggerMiddleware } from './core/middleware/request-logger.middleware.js';
 import { ArticlesModule } from './features/articles/articles.module.js';
@@ -8,7 +9,12 @@ import { PaymentReceiptController } from './features/payment/presentation/paymen
 
 @Module({
   controllers: [PaymentReceiptController],
-  imports: [CommandClientModule, ArticlesModule, CommandModule],
+  imports: [
+    ArticleClientModule,
+    CommandClientModule,
+    ArticlesModule,
+    CommandModule,
+  ],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {

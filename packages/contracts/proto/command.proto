@@ -2,24 +2,10 @@ syntax = "proto3";
 
 package command;
 
-enum ArticleCategory {
-  BURGER = 0;
-  MENU = 1;
-  SIDE = 2;
-  DRINK = 3;
-  DESSERT = 4;
-  SAUCE = 5;
-}
-
 service CommandService {
-  rpc CreateArticle (CreateArticleRequest) returns (ArticleResponse);
-  rpc FindArticleById (FindArticleByIdRequest) returns (ArticleResponse);
-  rpc GetArticles (GetArticlesRequest) returns (ArticleListResponse);
-  rpc UpdateArticleAvailability (UpdateArticleAvailabilityRequest) returns (ArticleResponse);
-  rpc RemoveArticle (RemoveArticleRequest) returns (RemoveArticleResponse);
-  rpc FinalizeCommand (FinalizeCommandRequest) returns (FinalizeCommandResponse);
+  rpc CreateCommand (CreateCommandRequest) returns (CreateCommandResponse);
   rpc PaymentConfirmed (PaymentConfirmedRequest) returns (PaymentConfirmedResponse);
-  rpc TicketReady (TicketReadyRequest) returns (TicketReadyResponse);
+  rpc TicketAvailable (TicketAvailableRequest) returns (TicketAvailableResponse);
 }
 
 message CustomizationSelection {
@@ -35,13 +21,13 @@ message CommandLine {
   repeated CustomizationSelection customizations = 3;
 }
 
-message FinalizeCommandRequest {
+message CreateCommandRequest {
   string idempotencyKey = 1;
   repeated CommandLine items = 2;
   uint64 totalCents = 3;
 }
 
-message FinalizeCommandResponse {
+message CreateCommandResponse {
   string shortReference = 1;
 }
 
@@ -52,9 +38,9 @@ message PaymentConfirmedRequest {
 
 message PaymentConfirmedResponse {}
 
-message TicketReadyRequest {
-  // Command order ID used as Ticket's stable job id and signed URL
-  string order_id = 1;
+message TicketAvailableRequest {
+  string reference = 1;
+  string ticketId = 2;
   string ticket_url = 2;
 }
 
@@ -72,64 +58,4 @@ message CreateArticleRequest {
   repeated string ingredients = 9;
 }
 
-message FindArticleByIdRequest {
-  string id = 1;
-}
-
-message GetArticlesRequest {
-  optional bool onlyAvailable = 1;
-  optional ArticleCategory category = 2;
-}
-
-message UpdateArticleAvailabilityRequest {
-  string id = 1;
-  bool isAvailable = 2;
-}
-
-message RemoveArticleRequest {
-  string id = 1;
-}
-
-message RemoveArticleResponse {
-  bool deleted = 1;
-}
-
-message ArticleResponse {
-  string id = 1;
-  string name = 2;
-  optional string description = 3;
-  ArticleCategory category = 4;
-  double price = 5;
-  optional string imageUrl = 6;
-  bool isAvailable = 7;
-  repeated string allergens = 8;
-  string createdAt = 9;
-  string updatedAt = 10;
-  repeated CustomizationGroup customizations = 11;
-  repeated string ingredients = 12;
-}
-
-message CustomizationGroup {
-  string id = 1;
-  string name = 2;
-  uint32 minSelections = 3;
-  uint32 maxSelections = 4;
-  uint32 includedSelections = 5;
-  repeated CustomizationOption options = 6;
-}
-
-message CustomizationOption {
-  string id = 1;
-  string name = 2;
-  double additionalPrice = 3;
-  repeated CustomizationOptionReference incompatibleWith = 4;
-}
-
-message CustomizationOptionReference {
-  string groupId = 1;
-  string optionId = 2;
-}
-
-message ArticleListResponse {
-  repeated ArticleResponse articles = 1;
-}
+message TicketAvailableResponse {}

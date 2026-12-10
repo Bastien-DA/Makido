@@ -2,8 +2,8 @@ import { status } from '@grpc/grpc-js';
 import {
   COMMAND_SERVICE,
   type CommandServiceClient,
-  type FinalizeCommandRequest,
-  type FinalizeCommandResponse,
+  type CreateCommandRequest,
+  type CreateCommandResponse,
 } from '@makido/contracts';
 import {
   BadGatewayException,
