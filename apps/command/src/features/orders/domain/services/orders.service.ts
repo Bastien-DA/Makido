@@ -185,7 +185,7 @@ export class OrdersService {
           'Un ticket ne peut pas être associé à une commande dont le paiement a échoué.',
         );
       }
-      if (order.status !== 'TICKET_PENDING' && order.status !== 'COMPLETED') {
+      if (!isTicketCompletionAllowed(order.status)) {
         throw new ConflictException("La commande n'attend pas de ticket.");
       }
 
@@ -219,12 +219,7 @@ export class OrdersService {
     const existing = await receipts.findOneByOrFail({
       eventId: event.eventId,
     });
-    if (
-      existing.eventType !== event.type ||
-      existing.paymentId !== event.paymentId ||
-      existing.orderId !== event.orderId ||
-      existing.occurredAt.toISOString() !== event.occurredAt
-    ) {
+    if (!matchesPaymentEvent(existing, event)) {
       throw new ConflictException(
         "L'identifiant d'événement est déjà associé à un contenu différent.",
       );
@@ -261,27 +256,11 @@ export class OrdersService {
 }
 
 function validatePaymentSettledEvent(input: unknown): PaymentSettledEvent {
-  if (
-    !isRecord(input) ||
-    typeof input.eventId !== 'string' ||
-    input.eventId.trim().length === 0 ||
-    input.eventId.length > 200 ||
-    (input.type !== 'PaymentSucceeded' && input.type !== 'PaymentFailed') ||
-    typeof input.paymentId !== 'string' ||
-    input.paymentId.trim().length === 0 ||
-    input.paymentId.length > 64 ||
-    typeof input.orderId !== 'string' ||
-    !/^\d{4}-\d{2}-\d{2}-\d{9}$/.test(input.orderId) ||
-    typeof input.occurredAt !== 'string'
-  ) {
+  if (!isPaymentSettledEvent(input)) {
     throw new BadRequestException('Événement de paiement invalide.');
   }
 
-  const occurredAt = new Date(input.occurredAt);
-  if (
-    Number.isNaN(occurredAt.getTime()) ||
-    occurredAt.toISOString() !== input.occurredAt
-  ) {
+  if (!isValidUtcTimestamp(input.occurredAt)) {
     throw new BadRequestException("Horodatage d'événement invalide.");
   }
 
@@ -299,32 +278,105 @@ function hasReturnedRows(result: unknown): boolean {
 }
 
 function validateTicketReady(input: unknown): TicketReadyRequest {
-  if (
-    !isRecord(input) ||
-    typeof input.orderId !== 'string' ||
-    !/^[\w-]{1,200}$/.test(input.orderId) ||
-    typeof input.ticketUrl !== 'string' ||
-    input.ticketUrl.length > 2048
-  ) {
+  if (!isTicketReadyRequest(input)) {
     throw new BadRequestException('Notification de ticket invalide.');
   }
 
-  let url: URL;
-  try {
-    url = new URL(input.ticketUrl);
-  } catch {
-    throw new BadRequestException('Lien de ticket invalide.');
-  }
-  const token = url.searchParams.get('token');
-  if (
-    (url.protocol !== 'https:' &&
-      !(url.protocol === 'http:' && url.hostname === 'localhost')) ||
-    url.pathname !== `/tickets/${input.orderId}` ||
-    !token ||
-    token.length > 128
-  ) {
+  if (!hasValidTicketUrl(input.ticketUrl, input.orderId)) {
     throw new BadRequestException('Lien de ticket invalide.');
   }
 
   return { orderId: input.orderId, ticketUrl: input.ticketUrl };
+}
+
+function isPaymentSettledEvent(input: unknown): input is PaymentSettledEvent {
+  if (!isRecord(input)) return false;
+
+  return (
+    isValidEventId(input.eventId) &&
+    isPaymentEventType(input.type) &&
+    isValidPaymentId(input.paymentId) &&
+    isValidOrderReference(input.orderId) &&
+    typeof input.occurredAt === 'string'
+  );
+}
+
+function isValidEventId(value: unknown): value is string {
+  return (
+    typeof value === 'string' && value.trim().length > 0 && value.length <= 200
+  );
+}
+
+function isPaymentEventType(
+  value: unknown,
+): value is PaymentSettledEvent['type'] {
+  return value === 'PaymentSucceeded' || value === 'PaymentFailed';
+}
+
+function isValidPaymentId(value: unknown): value is string {
+  return (
+    typeof value === 'string' && value.trim().length > 0 && value.length <= 64
+  );
+}
+
+function isValidOrderReference(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{9}$/.test(value);
+}
+
+function isValidUtcTimestamp(value: string): boolean {
+  const date = new Date(value);
+
+  return !Number.isNaN(date.getTime()) && date.toISOString() === value;
+}
+
+function isTicketReadyRequest(input: unknown): input is TicketReadyRequest {
+  return (
+    isRecord(input) &&
+    typeof input.orderId === 'string' &&
+    /^[\w-]{1,200}$/.test(input.orderId) &&
+    typeof input.ticketUrl === 'string' &&
+    input.ticketUrl.length <= 2048
+  );
+}
+
+function hasValidTicketUrl(ticketUrl: string, orderId: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(ticketUrl);
+  } catch {
+    return false;
+  }
+
+  const token = url.searchParams.get('token');
+
+  return (
+    hasSecurePublicProtocol(url) &&
+    url.pathname === `/tickets/${orderId}` &&
+    token !== null &&
+    token.length > 0 &&
+    token.length <= 128
+  );
+}
+
+function hasSecurePublicProtocol(url: URL): boolean {
+  return (
+    url.protocol === 'https:' ||
+    (url.protocol === 'http:' && url.hostname === 'localhost')
+  );
+}
+
+function isTicketCompletionAllowed(status: Order['status']): boolean {
+  return status === 'TICKET_PENDING' || status === 'COMPLETED';
+}
+
+function matchesPaymentEvent(
+  receipt: PaymentEventReceipt,
+  event: PaymentSettledEvent,
+): boolean {
+  return (
+    receipt.eventType === event.type &&
+    receipt.paymentId === event.paymentId &&
+    receipt.orderId === event.orderId &&
+    receipt.occurredAt.toISOString() === event.occurredAt
+  );
 }

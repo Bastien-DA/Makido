@@ -31,45 +31,71 @@ export class PaymentReceiptController {
 function isValidRequest(value: unknown): value is PaymentReceiptReadyRequest {
   if (!isRecord(value)) return false;
   const request = value;
-  if (
-    typeof request.paymentId !== 'string' ||
-    !/^[a-f\d]{24}$/i.test(request.paymentId) ||
-    typeof request.orderId !== 'string' ||
-    request.orderId.trim().length === 0 ||
-    typeof request.receiptUrl !== 'string' ||
-    typeof request.amount !== 'number' ||
-    !Number.isInteger(request.amount) ||
-    request.amount <= 0 ||
-    typeof request.currency !== 'string' ||
-    !/^[a-z]{3}$/i.test(request.currency) ||
-    typeof request.paidAt !== 'string' ||
-    request.amount > 2 ** 31 - 1 ||
-    request.receiptUrl.length > 2048
-  ) {
-    return false;
-  }
+  if (!isValidPaymentId(request.paymentId)) return false;
+  if (!isNonEmptyString(request.orderId)) return false;
+  if (!isPositiveInt32(request.amount)) return false;
+  if (!isCurrencyCode(request.currency)) return false;
+  if (!isUtcTimestamp(request.paidAt)) return false;
+  if (!isBoundedReceiptUrl(request.receiptUrl)) return false;
 
-  const paidAt = new Date(request.paidAt);
-  if (
-    Number.isNaN(paidAt.getTime()) ||
-    paidAt.toISOString() !== request.paidAt
-  ) {
-    return false;
-  }
+  return isValidReceiptUrl(request.receiptUrl, request.paymentId);
+}
 
+function isValidPaymentId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-f\d]{24}$/i.test(value);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.trim().length > 0;
+}
+
+function isPositiveInt32(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value > 0 &&
+    value <= 2 ** 31 - 1
+  );
+}
+
+function isCurrencyCode(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z]{3}$/i.test(value);
+}
+
+function isUtcTimestamp(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const date = new Date(value);
+
+  return !Number.isNaN(date.getTime()) && date.toISOString() === value;
+}
+
+function isBoundedReceiptUrl(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 2048;
+}
+
+function isValidReceiptUrl(receiptUrl: string, paymentId: string): boolean {
+  let url: URL;
   try {
-    const url = new URL(request.receiptUrl);
-
-    return (
-      (url.protocol === 'https:' ||
-        (url.protocol === 'http:' && url.hostname === 'localhost')) &&
-      url.pathname === `/receipts/${request.paymentId}` &&
-      Boolean(url.searchParams.get('token')) &&
-      (url.searchParams.get('token')?.length ?? 0) <= 128
-    );
+    url = new URL(receiptUrl);
   } catch {
     return false;
   }
+  const token = url.searchParams.get('token');
+
+  return (
+    hasSecurePublicProtocol(url) &&
+    url.pathname === `/receipts/${paymentId}` &&
+    token !== null &&
+    token.length > 0 &&
+    token.length <= 128
+  );
+}
+
+function hasSecurePublicProtocol(url: URL): boolean {
+  return (
+    url.protocol === 'https:' ||
+    (url.protocol === 'http:' && url.hostname === 'localhost')
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

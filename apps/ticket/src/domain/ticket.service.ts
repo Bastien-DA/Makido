@@ -115,7 +115,7 @@ function validatePaymentReceipt(input: unknown): PaymentReceipt {
     throw new InvalidTicketError('payment receipt is required');
   }
   const { paymentId, orderId, amount, currency, paidAt } = input;
-  if (typeof paymentId !== 'string' || !/^[a-f\d]{24}$/i.test(paymentId)) {
+  if (!isMongoObjectId(paymentId)) {
     throw new InvalidTicketError('paymentId must be a MongoDB object id');
   }
   if (
@@ -125,22 +125,13 @@ function validatePaymentReceipt(input: unknown): PaymentReceipt {
   ) {
     throw new InvalidTicketError('orderId is invalid');
   }
-  if (
-    typeof amount !== 'number' ||
-    !Number.isInteger(amount) ||
-    amount <= 0 ||
-    amount > 2 ** 31 - 1
-  ) {
+  if (!isPositiveInt32(amount)) {
     throw new InvalidTicketError('amount must be a positive int32 number');
   }
-  if (typeof currency !== 'string' || !/^[a-z]{3}$/i.test(currency)) {
+  if (!isCurrencyCode(currency)) {
     throw new InvalidTicketError('currency must be an ISO 4217 code');
   }
-  if (typeof paidAt !== 'string') {
-    throw new InvalidTicketError('paidAt must be a valid UTC timestamp');
-  }
-  const date = new Date(paidAt);
-  if (Number.isNaN(date.getTime()) || date.toISOString() !== paidAt) {
+  if (!isValidUtcTimestamp(paidAt)) {
     throw new InvalidTicketError('paidAt must be a valid UTC timestamp');
   }
 
@@ -151,6 +142,67 @@ function validatePaymentReceipt(input: unknown): PaymentReceipt {
     currency: currency.toLowerCase(),
     paidAt,
   };
+}
+
+function validateCustomizationQuantities(
+  quantity: unknown,
+  includedQuantity: unknown,
+): { quantity: number; includedQuantity: number } {
+  if (
+    !isPositiveUint32(quantity) ||
+    typeof includedQuantity !== 'number' ||
+    !Number.isInteger(includedQuantity) ||
+    includedQuantity < 0 ||
+    includedQuantity > quantity
+  ) {
+    throw new InvalidTicketError(
+      'customization quantities must be valid uint32 values',
+    );
+  }
+
+  return { quantity, includedQuantity };
+}
+
+function isMongoObjectId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-f\d]{24}$/i.test(value);
+}
+
+function isPositiveInt32(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value > 0 &&
+    value <= 2 ** 31 - 1
+  );
+}
+
+function isNonNegativeInt32(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 2 ** 31 - 1
+  );
+}
+
+function isPositiveUint32(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value > 0 &&
+    value <= 2 ** 32 - 1
+  );
+}
+
+function isCurrencyCode(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-z]{3}$/i.test(value);
+}
+
+function isValidUtcTimestamp(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const date = new Date(value);
+
+  return !Number.isNaN(date.getTime()) && date.toISOString() === value;
 }
 
 function paymentReceiptKey(paymentId: string): string {
@@ -182,14 +234,7 @@ function validate(request: unknown): Order {
   ) {
     throw new InvalidTicketError('shortReference is required');
   }
-  if (typeof createdAtUtc !== 'string') {
-    throw new InvalidTicketError('createdAtUtc must be a valid UTC timestamp');
-  }
-  const createdAt = new Date(createdAtUtc);
-  if (
-    Number.isNaN(createdAt.getTime()) ||
-    createdAt.toISOString() !== createdAtUtc
-  ) {
+  if (!isValidUtcTimestamp(createdAtUtc)) {
     throw new InvalidTicketError('createdAtUtc must be a valid UTC timestamp');
   }
   if (!Array.isArray(items) || items.length === 0) {
@@ -204,20 +249,10 @@ function validate(request: unknown): Order {
     const { name, quantity, unitPrice, customizations } = item;
     const cleanName = typeof name === 'string' ? name.trim() : '';
     if (!cleanName) throw new InvalidTicketError('item name is required');
-    if (
-      typeof quantity !== 'number' ||
-      !Number.isInteger(quantity) ||
-      quantity <= 0 ||
-      quantity > 2 ** 32 - 1
-    ) {
+    if (!isPositiveUint32(quantity)) {
       throw new InvalidTicketError('quantity must be a positive uint32');
     }
-    if (
-      typeof unitPrice !== 'number' ||
-      !Number.isInteger(unitPrice) ||
-      unitPrice < 0 ||
-      unitPrice > 2 ** 31 - 1
-    ) {
+    if (!isNonNegativeInt32(unitPrice)) {
       throw new InvalidTicketError(
         'unitPrice must be a non-negative int32 number of cents',
       );
@@ -250,26 +285,16 @@ function validate(request: unknown): Order {
             'customization groupName and optionName are required',
           );
         }
-        if (
-          typeof customizationQuantity !== 'number' ||
-          !Number.isInteger(customizationQuantity) ||
-          customizationQuantity <= 0 ||
-          customizationQuantity > 2 ** 32 - 1 ||
-          typeof includedQuantity !== 'number' ||
-          !Number.isInteger(includedQuantity) ||
-          includedQuantity < 0 ||
-          includedQuantity > customizationQuantity
-        ) {
-          throw new InvalidTicketError(
-            'customization quantities must be valid uint32 values',
-          );
-        }
+        const validQuantities = validateCustomizationQuantities(
+          customizationQuantity,
+          includedQuantity,
+        );
 
         return {
           groupName: cleanGroupName,
           optionName: cleanOptionName,
-          quantity: customizationQuantity,
-          includedQuantity,
+          quantity: validQuantities.quantity,
+          includedQuantity: validQuantities.includedQuantity,
         };
       }),
     };

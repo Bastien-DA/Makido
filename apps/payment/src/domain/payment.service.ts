@@ -188,36 +188,60 @@ function validateReceiptReady(input: unknown): {
   paymentId: string;
   receiptUrl: string;
 } {
-  if (
-    typeof input !== 'object' ||
-    input === null ||
-    Array.isArray(input) ||
-    !('paymentId' in input) ||
-    !('receiptUrl' in input) ||
-    typeof input.paymentId !== 'string' ||
-    !/^[a-f\d]{24}$/i.test(input.paymentId) ||
-    typeof input.receiptUrl !== 'string' ||
-    input.receiptUrl.length > 2048
-  ) {
+  if (!isReceiptReadyRequest(input)) {
     throw new InvalidPaymentError('Invalid payment receipt callback');
   }
 
-  let url: URL;
-  try {
-    url = new URL(input.receiptUrl);
-  } catch {
-    throw new InvalidPaymentError('Invalid payment receipt URL');
-  }
-  const token = url.searchParams.get('token');
-  if (
-    (url.protocol !== 'https:' &&
-      !(url.protocol === 'http:' && url.hostname === 'localhost')) ||
-    url.pathname !== `/receipts/${input.paymentId}` ||
-    !token ||
-    token.length > 128
-  ) {
+  if (!isValidReceiptUrl(input.receiptUrl, input.paymentId)) {
     throw new InvalidPaymentError('Invalid payment receipt URL');
   }
 
   return { paymentId: input.paymentId, receiptUrl: input.receiptUrl };
+}
+
+function isReceiptReadyRequest(
+  input: unknown,
+): input is { paymentId: string; receiptUrl: string } {
+  return (
+    isRecord(input) &&
+    isValidPaymentId(input.paymentId) &&
+    isBoundedReceiptUrl(input.receiptUrl)
+  );
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isValidPaymentId(value: unknown): value is string {
+  return typeof value === 'string' && /^[a-f\d]{24}$/i.test(value);
+}
+
+function isBoundedReceiptUrl(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 2048;
+}
+
+function isValidReceiptUrl(receiptUrl: string, paymentId: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(receiptUrl);
+  } catch {
+    return false;
+  }
+  const token = url.searchParams.get('token');
+
+  return (
+    hasSecurePublicProtocol(url) &&
+    url.pathname === `/receipts/${paymentId}` &&
+    token !== null &&
+    token.length > 0 &&
+    token.length <= 128
+  );
+}
+
+function hasSecurePublicProtocol(url: URL): boolean {
+  return (
+    url.protocol === 'https:' ||
+    (url.protocol === 'http:' && url.hostname === 'localhost')
+  );
 }
