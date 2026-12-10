@@ -21,6 +21,7 @@ import { WebhookPaymentNotifier } from './infrastructure/notifier/webhook/webhoo
 import { StripePaymentProvider } from './infrastructure/provider/stripe/stripe-payment.provider.js';
 import { PaymentController } from './presentation/grpc/payment.controller.js';
 import { StripeCallbackController } from './presentation/http/stripe-callback.controller.js';
+import { WebhookPaymentNotifier } from './infrastructure/notifier/webhook/webhook-payment.notifier.js';
 
 // The only place that picks the implementations: to change database,
 // provider or notifier, change its line here. The domain only knows the ports

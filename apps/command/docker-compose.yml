@@ -15,6 +15,7 @@ services:
       - GRPC_URL=0.0.0.0:50051
       - PAYMENT_GRPC_URL=${PAYMENT_GRPC_URL:-payment:50051}
       - TICKET_GRPC_URL=${TICKET_GRPC_URL:-ticket:50051}
+      - GRPC_MTLS_ENABLED=${GRPC_MTLS_ENABLED:-false}
       - GRPC_CERT_PATH=/run/secrets/grpc/command.crt
       - GRPC_PRIVATE_KEY_PATH=/run/secrets/grpc/command.key
       - GRPC_CLIENT_CA_PATH=/run/secrets/grpc/client-ca.crt

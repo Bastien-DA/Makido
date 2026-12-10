@@ -1,14 +1,14 @@
 import {
-  ArticleCategoryEnum,
   type ArticleCategory,
+  ArticleCategoryEnum,
   type GetArticlesResponse,
 } from '@makido/contracts';
 import {
   Controller,
-  DefaultValuePipe,
   Get,
-  ParseBoolPipe,
+  Param,
   ParseEnumPipe,
+  ParseUUIDPipe,
   Query,
 } from '@nestjs/common';
 
@@ -20,8 +20,6 @@ export class ArticlesController {
 
   @Get()
   getArticles(
-    @Query('onlyAvailable', new DefaultValuePipe(true), ParseBoolPipe)
-    onlyAvailable = true,
     @Query(
       'category',
       new ParseEnumPipe(ArticleCategoryEnum, { optional: true }),
@@ -29,8 +27,15 @@ export class ArticlesController {
     category?: ArticleCategory,
   ): Promise<GetArticlesResponse> {
     return this.articlesService.getArticles({
-      onlyAvailable,
       category,
     });
+  }
+
+  @Get(':id')
+  getArticleById(
+    @Param('id', ParseUUIDPipe)
+    id: string,
+  ): Promise<GetArticlesResponse> {
+    return this.articlesService.getArticleById(id);
   }
 }

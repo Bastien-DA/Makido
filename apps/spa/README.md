@@ -40,24 +40,24 @@ Dans une feature, les dépendances vont vers le domaine :
 
 En développement, `/api` est relayé vers `http://localhost:3000` (préfixe retiré).
 
-| Route | Corps ou paramètres | Réponse |
-| :--- | :--- | :--- |
-| `GET /articles` | `category`, `onlyAvailable` | `ArticleListResponse` |
-| `GET /articles/:id` | | `ArticleResponse` |
-| `POST /orders` | `FinalizeCommandRequest` + `serviceMode` | `FinalizeCommandResponse` |
-| `POST /payments` | `CreatePaymentRequest` + `method` | `CreatePaymentResponse` |
-| `GET /orders/:reference/events` (SSE) | | événements `payment` (`{ "status": "SUCCEEDED" }`) et `ticket` |
+| Route                                 | Corps ou paramètres                      | Réponse                                                        |
+| :------------------------------------ | :--------------------------------------- | :------------------------------------------------------------- |
+| `GET /articles`                       | `category`, `onlyAvailable`              | `ArticleListResponse`                                          |
+| `GET /articles/:id`                   |                                          | `ArticleResponse`                                              |
+| `POST /orders`                        | `FinalizeCommandRequest` + `serviceMode` | `FinalizeCommandResponse`                                      |
+| `POST /payments`                      | `CreatePaymentRequest` + `method`        | `CreatePaymentResponse`                                        |
+| `GET /orders/:reference/events` (SSE) |                                          | événements `payment` (`{ "status": "SUCCEEDED" }`) et `ticket` |
 
 - `serviceMode` (`EAT_IN`, `TAKE_AWAY`) et `method` (`CARD`, `APPLE_PAY`, `GOOGLE_PAY`, `CASH`) n'existent pas encore dans les fichiers `.proto`.
 - Le flux SSE doit envoyer l'état courant dès la connexion : le paiement est souvent confirmé pendant que le client est encore sur la page Stripe.
 
 ## Cuisine
 
-| Adresse | Vue |
-| :--- | :--- |
-| `/cuisine` | tout |
-| `/cuisine?vue=cuisine` | commandes à préparer, bouton « Prête à récupérer » |
-| `/cuisine?vue=comptoir` | commandes prêtes, bouton « Commande récupérée » |
+| Adresse                 | Vue                                                |
+| :---------------------- | :------------------------------------------------- |
+| `/cuisine`              | tout                                               |
+| `/cuisine?vue=cuisine`  | commandes à préparer, bouton « Prête à récupérer » |
+| `/cuisine?vue=comptoir` | commandes prêtes, bouton « Commande récupérée »    |
 
 Ajouter `stats=non` à l'adresse masque les compteurs, comme le bouton « Masquer les stats ».
 
@@ -65,12 +65,12 @@ La barre de sushis se remplit avec les commandes préparées d'affilée en moins
 
 Routes attendues, à créer dans la Gateway :
 
-| Route | Réponse |
-| :--- | :--- |
-| `GET /command/kitchen` | `{ "commands": [Command] }`, toutes les commandes payées du jour, y compris récupérées (compteurs) |
-| `POST /command/:reference/ready` | la `Command` modifiée |
-| `POST /command/:reference/collected` | la `Command` modifiée |
-| `GET /command/kitchen/events` (SSE) | un événement `command` contenant la `Command` complète, à chaque nouvelle commande et à chaque changement de statut |
+| Route                                | Réponse                                                                                                             |
+| :----------------------------------- | :------------------------------------------------------------------------------------------------------------------ |
+| `GET /command/kitchen`               | `{ "commands": [Command] }`, toutes les commandes payées du jour, y compris récupérées (compteurs)                  |
+| `POST /command/:reference/ready`     | la `Command` modifiée                                                                                               |
+| `POST /command/:reference/collected` | la `Command` modifiée                                                                                               |
+| `GET /command/kitchen/events` (SSE)  | un événement `command` contenant la `Command` complète, à chaque nouvelle commande et à chaque changement de statut |
 
 Le type `Command` est `KitchenCommand`, dans `features/kitchen/domain/kitchen-command.ts`. Son statut passe de `PREPARING` à `READY`, puis à `COLLECTED`.
 
@@ -82,16 +82,16 @@ Avec les données simulées, une commande arrive toutes les 20 secondes. Elles r
 
 Déposer les fichiers dans `public/images` ; un placeholder s'affiche tant qu'ils manquent.
 
-| Dossier | Fichiers (`.png`) |
-| :--- | :--- |
-| `home` | `hero-burger` (détouré) |
-| `categories` | `burgers`, `accompagnements`, `boissons`, `desserts`, `menus`, `sauces` |
-| `burgers` | `sakura-burger`, `tokyo-burger`, `zen-burger`, `umi-burger` (détourés) |
-| `menus` | `menu-sakura`, `menu-tokyo` |
-| `sides` | `frites-maison`, `riz-japonais`, `salade-wakame`, `gyozas` |
-| `drinks` | `the-vert`, `bubble-tea`, `soda-japonais`, `eau-plate` |
-| `desserts` | `mochi-sakura`, `mochi-chocolat` |
-| `sauces` | `sauce-teriyaki`, `sauce-wasabi` |
-| `sushi` | barre de la cuisine (détourés), liste dans `features/kitchen/presentation/sushi-images.ts` |
+| Dossier      | Fichiers (`.png`)                                                                          |
+| :----------- | :----------------------------------------------------------------------------------------- |
+| `home`       | `hero-burger` (détouré)                                                                    |
+| `categories` | `burgers`, `accompagnements`, `boissons`, `desserts`, `menus`, `sauces`                    |
+| `burgers`    | `sakura-burger`, `tokyo-burger`, `zen-burger`, `umi-burger` (détourés)                     |
+| `menus`      | `menu-sakura`, `menu-tokyo`                                                                |
+| `sides`      | `frites-maison`, `riz-japonais`, `salade-wakame`, `gyozas`                                 |
+| `drinks`     | `the-vert`, `bubble-tea`, `soda-japonais`, `eau-plate`                                     |
+| `desserts`   | `mochi-sakura`, `mochi-chocolat`                                                           |
+| `sauces`     | `sauce-teriyaki`, `sauce-wasabi`                                                           |
+| `sushi`      | barre de la cuisine (détourés), liste dans `features/kitchen/presentation/sushi-images.ts` |
 
 Le logo et les motifs viennent du dossier `assets` à la racine du dépôt.

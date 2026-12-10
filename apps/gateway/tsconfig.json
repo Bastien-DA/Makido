@@ -6,6 +6,6 @@
     "outDir": "./dist",
     "rootDir": ".",
     "incremental": true,
-    "strictPropertyInitialization": false,
+    "strictPropertyInitialization": false
   }
 }

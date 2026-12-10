@@ -17,9 +17,8 @@ export class CommandeGrpcClient implements OnModuleInit {
   constructor(@Inject(COMMANDE_GRPC_CLIENT) private grpcClient: ClientGrpc) {}
 
   onModuleInit(): void {
-    this.commandeService = this.grpcClient.getService<ICommandeGrpcService>(
-      'CommandeService',
-    );
+    this.commandeService =
+      this.grpcClient.getService<ICommandeGrpcService>('CommandeService');
   }
 
   // Add your methods here

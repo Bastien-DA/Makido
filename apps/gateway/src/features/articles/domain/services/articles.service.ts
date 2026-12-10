@@ -10,18 +10,22 @@ import { firstValueFrom } from 'rxjs';
 
 @Injectable()
 export class ArticlesService implements OnModuleInit {
-  private commandService!: CommandServiceClient;
+  private grpcCommandService!: CommandServiceClient;
 
   constructor(
     @Inject('COMMAND_SERVICE') private readonly grpcClient: ClientGrpc,
   ) {}
 
   onModuleInit() {
-    this.commandService =
+    this.grpcCommandService =
       this.grpcClient.getService<CommandServiceClient>(COMMAND_SERVICE);
   }
 
   getArticles(request: GetArticlesRequest): Promise<GetArticlesResponse> {
-    return firstValueFrom(this.commandService.getArticles(request));
+    return firstValueFrom(this.grpcCommandService.getArticles(request));
+  }
+
+  getArticleById(id: string): Promise<GetArticlesResponse> {
+    return firstValueFrom(this.grpcCommandService.getArticles({}));
   }
 }

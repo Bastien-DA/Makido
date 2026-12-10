@@ -1,4 +1,5 @@
 import { env, loadEnvFile } from '@makido/config';
+import { grpcMtlsEnabled } from '@makido/contracts/grpc';
 
 loadEnvFile();
 
@@ -19,6 +20,12 @@ export const config = {
     ttlMinutes: Number(env('PAYMENT_CHECKOUT_TTL_MINUTES', '30')),
   },
   grpcUrl: `0.0.0.0:${env('PAYMENT_GRPC_PORT', '50052')}`,
+  grpcMtls: {
+    certificatePath: process.env.GRPC_CERT_PATH,
+    clientCaPath: process.env.GRPC_CLIENT_CA_PATH,
+    enabled: grpcMtlsEnabled(),
+    privateKeyPath: process.env.GRPC_PRIVATE_KEY_PATH,
+  },
   gatewayGrpcUrl: env('GATEWAY_GRPC_URL', 'localhost:50054'),
   ticketGrpcUrl: env('TICKET_GRPC_URL', 'localhost:50053'),
   gatewayGrpcServerCaPath: env('GATEWAY_GRPC_SERVER_CA_PATH', ''),

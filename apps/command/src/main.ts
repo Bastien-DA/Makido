@@ -12,7 +12,7 @@ async function bootstrap() {
   if (existsSync('.env')) loadEnvFile('.env');
 
   const grpcUrl = process.env.GRPC_URL ?? 'localhost:50051';
-  const httpPort = Number(process.env.HTTP_PORT ?? 3000);
+  const httpPort = Number(process.env.HTTP_PORT ?? 3001);
 
   const app = await NestFactory.create(CommandModule);
 

@@ -21,7 +21,7 @@ export class HttpOrderRepository implements OrderRepository {
 
   async create(draft: OrderDraft): Promise<Order> {
     const { shortReference } = await this.http.post<CreateOrderDto>(
-      '/orders',
+      '/command',
       draft,
     );
 
@@ -40,17 +40,15 @@ export class HttpOrderRepository implements OrderRepository {
       events: {
         payment: (data) => {
           const { status } = data as PaymentEventDto;
-          if (status === 'SUCCEEDED') {
-            onEvent('PAYMENT_SUCCEEDED');
-          } else if (status === 'FAILED') {
-            onEvent('PAYMENT_FAILED');
+          if (status === 'PENDING') {
+            onEvent('PAYMENT_PENDING');
           }
         },
         ticket: () => {
           onEvent('TICKET_READY');
         },
       },
-      path: `/orders/${encodeURIComponent(reference)}/events`,
+      path: `/command/${encodeURIComponent(reference)}/events`,
     });
   }
 }

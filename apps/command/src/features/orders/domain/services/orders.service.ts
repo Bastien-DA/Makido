@@ -17,6 +17,8 @@ import { Order } from '../../entities/order.entity.js';
 import { PaymentEventReceipt } from '../../entities/payment-event-receipt.entity.js';
 import { priceLine, type RequestedLine } from '../order-pricing.js';
 import { DownstreamService } from './downstream.service.js';
+import { Order } from '../../entities/order.entity.js';
+import { Article } from '../../../articles/entities/article.entity.js';
 
 export interface FinalizeCommandRequest {
   idempotencyKey: string;

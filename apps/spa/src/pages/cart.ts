@@ -62,56 +62,82 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isSelection(value: unknown): value is RequestedCustomization {
-  return isRecord(value) &&
+  return (
+    isRecord(value) &&
     typeof value.groupId === 'string' &&
     typeof value.optionId === 'string' &&
     typeof value.quantity === 'number' &&
-    typeof value.includedQuantity === 'number';
+    typeof value.includedQuantity === 'number'
+  );
 }
 
 function isPendingOrder(value: unknown): value is PendingOrder {
-  if (!isRecord(value) || !isRecord(value.request) || !Array.isArray(value.cart)) return false;
+  if (
+    !isRecord(value) ||
+    !isRecord(value.request) ||
+    !Array.isArray(value.cart)
+  )
+    return false;
   const request = value.request;
 
-  return typeof request.idempotencyKey === 'string' &&
+  return (
+    typeof request.idempotencyKey === 'string' &&
     typeof request.totalCents === 'string' &&
     Array.isArray(request.items) &&
     request.items.length > 0 &&
-    request.items.every((item: unknown) =>
-      isRecord(item) &&
-      typeof item.articleId === 'string' &&
-      typeof item.quantity === 'number' &&
-      Array.isArray(item.customizations) &&
-      item.customizations.every(isSelection),
+    request.items.every(
+      (item: unknown) =>
+        isRecord(item) &&
+        typeof item.articleId === 'string' &&
+        typeof item.quantity === 'number' &&
+        Array.isArray(item.customizations) &&
+        item.customizations.every(isSelection),
     ) &&
     value.cart.length > 0 &&
-    value.cart.every((item: unknown) =>
-      isRecord(item) &&
-      typeof item.id === 'string' &&
-      typeof item.articleId === 'string' &&
-      typeof item.name === 'string' &&
-      typeof item.quantity === 'number' &&
-      typeof item.unitCents === 'number' &&
-      Array.isArray(item.customizations) &&
-      item.customizations.every(isSelection) &&
-      Array.isArray(item.customizationLabels) &&
-      item.customizationLabels.every((label: unknown) => typeof label === 'string'),
-    );
+    value.cart.every(
+      (item: unknown) =>
+        isRecord(item) &&
+        typeof item.id === 'string' &&
+        typeof item.articleId === 'string' &&
+        typeof item.name === 'string' &&
+        typeof item.quantity === 'number' &&
+        typeof item.unitCents === 'number' &&
+        Array.isArray(item.customizations) &&
+        item.customizations.every(isSelection) &&
+        Array.isArray(item.customizationLabels) &&
+        item.customizationLabels.every(
+          (label: unknown) => typeof label === 'string',
+        ),
+    )
+  );
 }
 
-export function loadPendingOrder(): { error: null | string; order: null | PendingOrder } {
+export function loadPendingOrder(): {
+  error: null | string;
+  order: null | PendingOrder;
+} {
   try {
     const stored = sessionStorage.getItem(pendingOrderKey);
     if (stored === null) return { error: null, order: null };
     const order: unknown = JSON.parse(stored);
     if (isPendingOrder(order)) return { error: null, order };
   } catch {
-    return { error: 'Impossible de restaurer la commande en cours. Contactez un responsable.', order: null };
+    return {
+      error:
+        'Impossible de restaurer la commande en cours. Contactez un responsable.',
+      order: null,
+    };
   }
 
-  return { error: 'La commande en cours est illisible. Contactez un responsable.', order: null };
+  return {
+    error: 'La commande en cours est illisible. Contactez un responsable.',
+    order: null,
+  };
 }
 
 export function formatPrice(cents: number): string {
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(cents / 100);
+  return new Intl.NumberFormat('fr-FR', {
+    style: 'currency',
+    currency: 'EUR',
+  }).format(cents / 100);
 }

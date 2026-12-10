@@ -1,4 +1,5 @@
 import { env, loadEnvFile } from '@makido/config';
+import { grpcMtlsEnabled } from '@makido/contracts/grpc';
 
 loadEnvFile();
 
@@ -11,6 +12,12 @@ export const config = {
   grpcClientCertPath: env('TICKET_GRPC_CLIENT_CERT_PATH', ''),
   grpcClientKeyPath: env('TICKET_GRPC_CLIENT_KEY_PATH', ''),
   grpcUrl: `0.0.0.0:${env('TICKET_GRPC_PORT', '50053')}`,
+  grpcMtls: {
+    certificatePath: process.env.GRPC_CERT_PATH,
+    clientCaPath: process.env.GRPC_CLIENT_CA_PATH,
+    enabled: grpcMtlsEnabled(),
+    privateKeyPath: process.env.GRPC_PRIVATE_KEY_PATH,
+  },
   httpPort: Number(env('TICKET_HTTP_PORT', '3003')),
   mongoUrl: env('MONGO_TICKET_URL', 'mongodb://localhost:27019'),
   paymentGrpcUrl: env('PAYMENT_GRPC_URL', 'localhost:50052'),
