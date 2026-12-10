@@ -7,11 +7,12 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { DataSource, In } from 'typeorm';
+import { DataSource, type EntityManager, In } from 'typeorm';
 
 import { isRecord } from '../../../../core/common/validation.js';
 import { Article } from '../../../articles/entities/article.entity.js';
 import { Order } from '../../entities/order.entity.js';
+import { PaymentEventReceipt } from '../../entities/payment-event-receipt.entity.js';
 import { priceLine, type RequestedLine } from '../order-pricing.js';
 import { DownstreamService } from './downstream.service.js';
 
@@ -139,47 +140,7 @@ export class OrdersService {
   async handlePaymentSettled(input: unknown): Promise<void> {
     const event = validatePaymentSettledEvent(input);
     const order = await this.dataSource.transaction(async (manager) => {
-      const receipts: { eventId: string }[] = await manager.query(
-        `INSERT INTO payment_event_receipts
-          ("eventId", "eventType", "paymentId", "orderId", "occurredAt")
-         VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT ("eventId") DO NOTHING
-         RETURNING "eventId"`,
-        [
-          event.eventId,
-          event.type,
-          event.paymentId,
-          event.orderId,
-          new Date(event.occurredAt),
-        ],
-      );
-      if (receipts.length === 0) {
-        const existing: {
-          eventType: string;
-          paymentId: string;
-          orderId: string;
-          occurredAt: Date | string;
-        }[] = await manager.query(
-          `SELECT "eventType", "paymentId", "orderId", "occurredAt"
-           FROM payment_event_receipts WHERE "eventId" = $1`,
-          [event.eventId],
-        );
-        const existingReceipt = existing[0];
-        const existingDate = new Date(existingReceipt.occurredAt);
-        const existingTimestamp = Number.isNaN(existingDate.getTime())
-          ? ''
-          : existingDate.toISOString();
-        const eventIdempodency = existingReceipt.eventType !== event.type ||
-          existingReceipt.paymentId !== event.paymentId ||
-          existingReceipt.orderId !== event.orderId ||
-          existingTimestamp !== event.occurredAt;
-          
-        if (eventIdempodency) {
-          throw new ConflictException(
-            "L'identifiant d'événement est déjà associé à un contenu différent.",
-          );
-        }
-      }
+      await this.recordPaymentEventReceipt(manager, event);
 
       const orders = manager.getRepository(Order);
       const current = await orders.findOne({
@@ -202,10 +163,50 @@ export class OrdersService {
       return orders.findOneByOrFail({ id: current.id });
     });
 
-    if (event.type !== 'PaymentSucceeded') return;
-    if (['COMPLETED', 'PAYMENT_FAILED'].includes(order.status))
-      return;
+    if (event.type === 'PaymentSucceeded') {
+      await this.processSuccessfulPayment(order);
+    }
+  }
 
+  private async recordPaymentEventReceipt(
+    manager: EntityManager,
+    event: PaymentSettledEvent,
+  ): Promise<void> {
+    const receipts = manager.getRepository(PaymentEventReceipt);
+    const insertResult = await receipts
+      .createQueryBuilder()
+      .insert()
+      .values({
+        eventId: event.eventId,
+        eventType: event.type,
+        paymentId: event.paymentId,
+        orderId: event.orderId,
+        occurredAt: new Date(event.occurredAt),
+      })
+      .orIgnore()
+      .returning('eventId')
+      .execute();
+    if (hasReturnedRows(insertResult.raw)) return;
+
+    const existing = await receipts.findOneByOrFail({
+      eventId: event.eventId,
+    });
+    if (
+      existing.eventType !== event.type ||
+      existing.paymentId !== event.paymentId ||
+      existing.orderId !== event.orderId ||
+      existing.occurredAt.toISOString() !== event.occurredAt
+    ) {
+      throw new ConflictException(
+        "L'identifiant d'événement est déjà associé à un contenu différent.",
+      );
+    }
+  }
+
+  private async processSuccessfulPayment(order: Order): Promise<void> {
+    if (order.status === 'COMPLETED' || order.status === 'PAYMENT_FAILED') {
+      return;
+    }
     if (order.status === 'PAID') {
       await this.dataSource.transaction(async (manager) => {
         await manager
@@ -269,4 +270,8 @@ function validatePaymentSettledEvent(input: unknown): PaymentSettledEvent {
     orderId: input.orderId,
     occurredAt: input.occurredAt,
   };
+}
+
+function hasReturnedRows(result: unknown): boolean {
+  return Array.isArray(result) && result.length > 0;
 }

@@ -98,6 +98,11 @@ describe.skipIf(!port)('order persistence against isolated PostgreSQL', () => {
 
     await service.handlePaymentSettled(event);
     await service.handlePaymentSettled(event);
+    await expect(
+      service.handlePaymentSettled({ ...event, paymentId: randomUUID() }),
+    ).rejects.toThrow(
+      "L'identifiant d'événement est déjà associé à un contenu différent.",
+    );
 
     const completed = await database
       .getRepository(Order)
