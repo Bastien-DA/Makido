@@ -8,3 +8,4 @@ dist/
 .github/agents
 docs/RESTE_A_FAIRE.md
 .github/skills
+pnpm-lock.yaml
