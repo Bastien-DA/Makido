@@ -1,0 +1,174 @@
+syntax = "proto3";
+
+package article;
+
+enum ArticleCategory {
+  BURGER = 0;
+  MENU = 1;
+  SIDE = 2;
+  DRINK = 3;
+  DESSERT = 4;
+  SAUCE = 5;
+}
+
+service ArticleService {
+  rpc CreateArticle (CreateArticleRequest) returns (ArticleResponse);
+  rpc FindArticleById (FindArticleByIdRequest) returns (ArticleResponse);
+  rpc GetArticles (GetArticlesRequest) returns (ArticleListResponse);
+  rpc UpdateArticleStock (UpdateArticleStockRequest) returns (ArticleResponse);
+  rpc RemoveArticle (RemoveArticleRequest) returns (RemoveArticleResponse);
+  // Checks a command against the catalogue: options, stock and price
+  rpc ValidateCommand (ValidateCommandRequest) returns (ValidateCommandResponse);
+  // Stock reservation of a command, by its key (the idempotency key).
+  // Reserve holds the stock without taking it, all or nothing
+  // (FAILED_PRECONDITION when an article lacks it); the same key twice
+  // reserves once
+  rpc ReserveStock (ReserveStockRequest) returns (StockReservationResponse);
+  // Stops holding the stock: the command could not be saved. Does nothing for
+  // an unknown, released or confirmed reservation
+  rpc ReleaseStock (StockReservationRequest) returns (StockReservationResponse);
+  // The command is paid: the held stock is taken off for real. NOT_FOUND
+  // without a reservation, FAILED_PRECONDITION when it expired
+  rpc ConfirmStock (StockReservationRequest) returns (StockReservationResponse);
+}
+
+message CustomizationOption {
+  string id = 1;
+  string name = 2;
+  double additionalPrice = 3;
+}
+
+message CustomizationGroup {
+  string id = 1;
+  string name = 2;
+  uint32 minSelections = 3;
+  uint32 maxSelections = 4;
+  uint32 includedSelections = 5;
+  repeated CustomizationOption options = 6;
+}
+
+message CreateArticleRequest {
+  string name = 1;
+  double price = 2;
+  optional ArticleCategory category = 3;
+  optional string description = 4;
+  optional string imageUrl = 5;
+  optional uint32 stock = 6;
+  repeated string allergens = 7;
+  repeated CustomizationGroup customizations = 8;
+  repeated string ingredients = 9;
+}
+
+message ArticleResponse {
+  string id = 1;
+  string name = 2;
+  optional string description = 3;
+  ArticleCategory category = 4;
+  double price = 5;
+  optional string imageUrl = 6;
+  uint32 stock = 7;
+  repeated string allergens = 8;
+  string createdAt = 9;
+  string updatedAt = 10;
+  repeated CustomizationGroup customizations = 11;
+  repeated string ingredients = 12;
+  // Units held by unpaid commands: stock - reserved can still be requested
+  uint32 reserved = 13;
+}
+
+message FindArticleByIdRequest {
+  string id = 1;
+}
+
+message GetArticlesRequest {
+  optional bool onlyAvailable = 1;
+  optional ArticleCategory category = 2;
+}
+
+message ArticleListResponse {
+  repeated ArticleResponse articles = 1;
+}
+
+message UpdateArticleStockRequest {
+  string id = 1;
+  uint32 stock = 2;
+}
+
+message RemoveArticleRequest {
+  string id = 1;
+}
+
+message RemoveArticleResponse {
+  bool deleted = 1;
+}
+
+// One option chosen on a line: lets the catalogue check the whole selection
+message RequestedCustomization {
+  string groupId = 1;
+  string optionId = 2;
+  uint32 quantity = 3;
+  uint32 includedQuantity = 4;
+}
+
+message RequestedLine {
+  string articleId = 1;
+  uint32 quantity = 2;
+  repeated RequestedCustomization customizations = 3;
+}
+
+message ValidateCommandRequest {
+  repeated RequestedLine items = 1;
+  // The total the kiosk shows, in cents
+  uint64 totalCents = 2;
+}
+
+// An article requested beyond its stock: quantities summed over every line
+message InvalidStockItem {
+  string articleId = 1;
+  uint32 requestedQuantity = 2;
+  uint32 availableStock = 3;
+}
+
+// A chosen option, with the names of the catalogue
+message PricedCustomization {
+  string groupName = 1;
+  string optionName = 2;
+  uint32 quantity = 3;
+  uint32 includedQuantity = 4;
+}
+
+// A line priced from the catalogue, ready to be frozen in the command
+message PricedLine {
+  string articleId = 1;
+  string name = 2;
+  uint32 quantity = 3;
+  // In cents, paid customizations included
+  uint32 unitPrice = 4;
+  repeated string ingredients = 5;
+  repeated PricedCustomization customizations = 6;
+}
+
+// valid: every article is in stock. The caller compares totalCents with its own
+message ValidateCommandResponse {
+  bool valid = 1;
+  repeated InvalidStockItem invalidItems = 2;
+  // The total computed from the catalogue, in cents
+  uint64 totalCents = 3;
+  repeated PricedLine items = 4;
+}
+
+message StockQuantity {
+  string articleId = 1;
+  uint32 quantity = 2;
+}
+
+message ReserveStockRequest {
+  string commandKey = 1;
+  repeated StockQuantity items = 2;
+}
+
+message StockReservationRequest {
+  string commandKey = 1;
+}
+
+message StockReservationResponse {}

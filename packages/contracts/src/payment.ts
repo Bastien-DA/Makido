@@ -12,7 +12,7 @@ export interface Payment {
   currency: string;
   externalId: string;
   id: string;
-  orderId: string;
+  commandId: string;
   status: PaymentStatus;
   updatedAt: string;
 }
@@ -22,7 +22,7 @@ export interface CreatePaymentRequest {
   amount: number;
   /** Lowercase ISO 4217 code, the service default when empty */
   currency: string;
-  orderId: string;
+  commandId: string;
 }
 
 export interface CreatePaymentResponse {

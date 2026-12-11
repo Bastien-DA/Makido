@@ -1,7 +1,7 @@
 import type {
   CommandServiceClient,
   PaymentServiceClient,
-  TicketReadyRequest,
+  TicketAvailableRequest,
   TicketReceiptReadyRequest,
 } from '@makido/contracts';
 import type { ClientGrpc } from '@nestjs/microservices';
@@ -33,9 +33,9 @@ export class TicketCallbackService implements OnModuleInit {
       this.paymentClient.getService<PaymentServiceClient>('PaymentService');
   }
 
-  async ticketReady(request: TicketReadyRequest): Promise<void> {
+  async ticketAvailable(request: TicketAvailableRequest): Promise<void> {
     await firstValueFrom(
-      this.command.ticketReady(request).pipe(timeout(10_000)),
+      this.command.ticketAvailable(request).pipe(timeout(10_000)),
     );
   }
 

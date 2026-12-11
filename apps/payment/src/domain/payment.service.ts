@@ -35,7 +35,7 @@ export class PaymentService {
   async createPayment(request: NewPayment): Promise<CreatedPayment> {
     const data = validate(request);
 
-    const pending = await this.payments.findPendingByOrderId(data.orderId);
+    const pending = await this.payments.findPendingByCommandId(data.commandId);
     if (pending) {
       const resumed = await this.resume(pending, data);
       if (resumed) return resumed;
@@ -97,14 +97,14 @@ export class PaymentService {
 
   /** Saved first, then sent to the provider: a provider failure leaves a trace */
   private async initiate(payment: Payment): Promise<CreatedPayment> {
-    const { amount, currency, id, orderId } = payment;
+    const { amount, currency, id, commandId } = payment;
 
     let initiated;
     try {
       initiated = await this.provider.initiatePayment({
         amount,
         currency,
-        orderId,
+        commandId,
         paymentId: id,
       });
     } catch (error) {
@@ -130,7 +130,7 @@ export class PaymentService {
   ): Promise<CreatedPayment | undefined> {
     if (pending.amount !== data.amount || pending.currency !== data.currency) {
       throw new PaymentConflictError(
-        `Order ${data.orderId} already has a pending payment of another amount`,
+        `Command ${data.commandId} already has a pending payment of another amount`,
       );
     }
 
@@ -154,7 +154,7 @@ export class PaymentService {
     // Paid or expired at the provider: its callback decides, not us
     if (!redirectUrl) {
       throw new PaymentConflictError(
-        `Order ${data.orderId} has a payment waiting for the provider's answer`,
+        `Command ${data.commandId} has a payment waiting for the provider's answer`,
       );
     }
 
@@ -166,9 +166,9 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function validate({ amount, currency, orderId }: NewPayment): NewPayment {
-  const cleanOrderId = orderId.trim();
-  if (!cleanOrderId) throw new InvalidPaymentError('orderId is required');
+function validate({ amount, currency, commandId }: NewPayment): NewPayment {
+  const cleanCommandId = commandId.trim();
+  if (!cleanCommandId) throw new InvalidPaymentError('commandId is required');
 
   if (!Number.isInteger(amount) || amount <= 0 || amount > 2 ** 31 - 1) {
     throw new InvalidPaymentError(
@@ -181,7 +181,7 @@ function validate({ amount, currency, orderId }: NewPayment): NewPayment {
     throw new InvalidPaymentError('currency must be an ISO 4217 code');
   }
 
-  return { amount, currency: cleanCurrency, orderId: cleanOrderId };
+  return { amount, currency: cleanCurrency, commandId: cleanCommandId };
 }
 
 function validateReceiptReady(input: unknown): {

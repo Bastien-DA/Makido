@@ -14,6 +14,23 @@ services:
       timeout: 3s
       retries: 5
 
+  article-db:
+    image: postgres:19
+    ports: ['${ARTICLE_DB_PORT:-5433}:5432']
+    environment:
+      POSTGRES_DB: article
+      POSTGRES_USER: article
+      POSTGRES_PASSWORD: ${ARTICLE_DB_PASSWORD:-local_dev_password}
+    volumes:
+      - article-db:/var/lib/postgresql
+      # Fixtures, run by the image on the first start only (empty volume)
+      - ./apps/articles/fixtures:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U article -d article']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
   payment-db:
     image: mongo:8
     ports: ['${PAYMENT_DB_PORT:-27018}:27017']
@@ -55,6 +72,7 @@ configs:
 volumes:
   pgdata:
   ticket-redis:
+  article-db:
   payment-db:
   ticket-db:
   ticket-s3:

@@ -15,7 +15,7 @@ const payment: Payment = {
   createdAt: new Date('2026-01-02T03:00:00.000Z'),
   currency: 'eur',
   id: '507f1f77bcf86cd799439011',
-  orderId: '2026-01-02-000000001',
+  commandId: '2026-01-02-000000001',
   status: 'SUCCEEDED',
   updatedAt: new Date('2026-01-02T03:04:05.000Z'),
 };
@@ -33,7 +33,7 @@ class MockPaymentRepository extends PaymentRepository {
     return Promise.resolve(this.result);
   }
 
-  findPendingByOrderId(): Promise<Payment | undefined> {
+  findPendingByCommandId(): Promise<Payment | undefined> {
     return Promise.resolve(undefined);
   }
 

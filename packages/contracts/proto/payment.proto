@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package payment;
 
-// Called by the gateway (or another service) to have an order paid
+// Called by the gateway (or another service) to have a command paid
 service PaymentService {
   rpc CreatePayment (CreatePaymentRequest) returns (CreatePaymentResponse);
   rpc PaymentReceiptReady (TicketReceiptReadyRequest) returns (TicketReceiptReadyResponse);
@@ -20,7 +20,7 @@ enum PaymentStatus {
 }
 
 message CreatePaymentRequest {
-  string order_id = 1;
+  string command_id = 1;
   // In cents, never decimals for money: 12.50 EUR is 1250
   int32 amount = 2;
   // ISO 4217 code in lowercase ("eur"), the service default when empty
@@ -29,7 +29,7 @@ message CreatePaymentRequest {
 
 message Payment {
   string id = 1;
-  string order_id = 2;
+  string command_id = 2;
   int32 amount = 3;
   string currency = 4;
   PaymentStatus status = 5;

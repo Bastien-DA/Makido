@@ -4,7 +4,7 @@ export interface PaymentRequest {
   /** In cents */
   amount: number;
   currency: string;
-  orderId: string;
+  commandId: string;
   paymentId: string;
 }
 

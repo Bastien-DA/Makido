@@ -1,6 +1,7 @@
 import {
-  COMMAND_SERVICE,
-  type CommandServiceClient,
+  Article,
+  ARTICLE_SERVICE,
+  type ArticleServiceClient,
   type GetArticlesRequest,
   type GetArticlesResponse,
 } from '@makido/contracts';
@@ -10,22 +11,22 @@ import { firstValueFrom } from 'rxjs';
 
 @Injectable()
 export class ArticlesService implements OnModuleInit {
-  private grpcCommandService!: CommandServiceClient;
+  private grpcArticleService!: ArticleServiceClient;
 
   constructor(
-    @Inject('COMMAND_SERVICE') private readonly grpcClient: ClientGrpc,
+    @Inject('ARTICLE_SERVICE') private readonly grpcClient: ClientGrpc,
   ) {}
 
   onModuleInit() {
-    this.grpcCommandService =
-      this.grpcClient.getService<CommandServiceClient>(COMMAND_SERVICE);
+    this.grpcArticleService =
+      this.grpcClient.getService<ArticleServiceClient>(ARTICLE_SERVICE);
   }
 
   getArticles(request: GetArticlesRequest): Promise<GetArticlesResponse> {
-    return firstValueFrom(this.grpcCommandService.getArticles(request));
+    return firstValueFrom(this.grpcArticleService.getArticles(request));
   }
 
-  getArticleById(id: string): Promise<GetArticlesResponse> {
-    return firstValueFrom(this.grpcCommandService.getArticles({}));
+  getArticleById(id: string): Promise<Article> {
+    return firstValueFrom(this.grpcArticleService.findArticleById({ id: id }));
   }
 }

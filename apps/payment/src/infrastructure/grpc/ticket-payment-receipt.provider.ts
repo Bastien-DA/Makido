@@ -33,7 +33,7 @@ export class TicketPaymentReceiptProvider
   async requestReceipt(payment: Payment): Promise<void> {
     const request: CreatePaymentReceiptRequest = {
       paymentId: payment.id,
-      orderId: payment.orderId,
+      orderId: payment.commandId,
       amount: payment.amount,
       currency: payment.currency,
       paidAt: payment.updatedAt.toISOString(),

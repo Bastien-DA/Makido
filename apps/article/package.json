@@ -1,0 +1,42 @@
+{
+  "name": "@makido/articles",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Article catalogue: items, customizations and stock, in PostgreSQL (gRPC only)",
+  "type": "module",
+  "files": [
+    "dist",
+    "fixtures"
+  ],
+  "scripts": {
+    "build": "nest build",
+    "dev": "nest start --watch --preserveWatchOutput",
+    "start": "node dist/main.js",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "1.14.6",
+    "@grpc/proto-loader": "0.8.1",
+    "@makido/config": "workspace:*",
+    "@nestjs/common": "12.6.0",
+    "@nestjs/core": "12.6.0",
+    "@nestjs/microservices": "12.6.0",
+    "@nestjs/typeorm": "12.0.3",
+    "pg": "8.23.1",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "typeorm": "1.1.3"
+  },
+  "devDependencies": {
+    "@makido/contracts": "workspace:*",
+    "@makido/eslint": "workspace:*",
+    "@makido/tsconfig": "workspace:*",
+    "@nestjs/cli": "12.0.10",
+    "@types/node": "24.19.2",
+    "eslint": "9.39.5",
+    "typescript": "6.0.3",
+    "vitest": "4.1.12"
+  }
+}

@@ -28,8 +28,8 @@ export class TicketDocumentProcessor extends WorkerHost {
         const ticketUrl = await this.tickets.processTicketDocument(
           job.data.request,
         );
-        await this.callbacks.ticketReady({
-          orderId: job.data.request.idempotencyKey,
+        await this.callbacks.ticketAvailable({
+          commandId: job.data.request.idempotencyKey,
           ticketUrl,
         });
 

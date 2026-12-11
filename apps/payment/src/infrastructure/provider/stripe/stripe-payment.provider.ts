@@ -39,7 +39,7 @@ export class StripePaymentProvider extends PaymentProvider {
   async initiatePayment({
     amount,
     currency,
-    orderId,
+    commandId,
     paymentId,
   }: PaymentRequest): Promise<InitiatedPayment> {
     const expiresAt =
@@ -54,13 +54,13 @@ export class StripePaymentProvider extends PaymentProvider {
           {
             price_data: {
               currency,
-              product_data: { name: `Commande ${orderId}` },
+              product_data: { name: `Commande ${commandId}` },
               unit_amount: amount,
             },
             quantity: 1,
           },
         ],
-        metadata: { orderId, paymentId },
+        metadata: { commandId, paymentId },
         mode: 'payment',
         success_url: config.checkout.successUrl,
       },

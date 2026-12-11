@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import {useEffect, useState} from 'react';
 
-import { useDependencies } from '@/core/dependencies/DependenciesContext';
+import {useDependencies} from '@/core/dependencies/DependenciesContext';
 
 export type PaymentProgress = 'confirmed' | 'failed' | 'late' | 'waiting';
 
@@ -16,12 +16,8 @@ export function useOrderTracking(reference: string) {
     () =>
       orders.subscribe(reference, (event) => {
         switch (event) {
-          case 'PAYMENT_FAILED': {
-            setPayment('failed');
-            break;
-          }
-          case 'PAYMENT_SUCCEEDED': {
-            setPayment('confirmed');
+          case 'PAYMENT_PENDING': {
+            // ! Update to open page of stripe
             break;
           }
           case 'TICKET_READY': {

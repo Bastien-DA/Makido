@@ -33,7 +33,7 @@ export class GrpcGatewayReceiptNotifier
   async receiptReady(payment: Payment, receiptUrl: string): Promise<void> {
     const request: PaymentReceiptReadyRequest = {
       paymentId: payment.id,
-      orderId: payment.orderId,
+      orderId: payment.commandId,
       receiptUrl,
       amount: payment.amount,
       currency: payment.currency,

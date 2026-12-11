@@ -1,9 +1,9 @@
-import { status } from '@grpc/grpc-js';
+import {status} from '@grpc/grpc-js';
 import {
   COMMAND_SERVICE,
   type CommandServiceClient,
-  type FinalizeCommandRequest,
-  type FinalizeCommandResponse,
+  type CreateCommandRequest,
+  type CreateCommandResponse,
 } from '@makido/contracts';
 import {
   BadGatewayException,
@@ -16,16 +16,10 @@ import {
   OnModuleInit,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import type { ClientGrpc } from '@nestjs/microservices';
-import {
-  firstValueFrom,
-  Observable,
-  ReplaySubject,
-  Subject,
-  timeout,
-} from 'rxjs';
+import type {ClientGrpc} from '@nestjs/microservices';
+import {firstValueFrom, Observable, ReplaySubject, Subject, timeout,} from 'rxjs';
 
-import type { CommandStatus, KitchenCommand } from '../kitchen-command.js';
+import type {CommandStatus, KitchenCommand} from '../kitchen-command.js';
 
 export type CommandEvent =
   | {
@@ -100,14 +94,12 @@ export class CommandService implements OnModuleInit {
     );
   }
 
-  async create(
-    request: FinalizeCommandRequest,
-  ): Promise<FinalizeCommandResponse> {
+  async create(request: CreateCommandRequest): Promise<CreateCommandResponse> {
     try {
       const response = await firstValueFrom(
-        this.GrpcCommandService.finalizeCommand(request).pipe(timeout(10_000)),
+        this.GrpcCommandService.createCommand(request).pipe(timeout(10_000)),
       );
-      this.getOrCreateCommandEvents(response.shortReference); // TODO Envoyer l'url du paiement avec
+      this.getOrCreateCommandEvents(response.shortReference); // ! Envoyer l'url du paiement avec
 
       return response;
     } catch (error: unknown) {

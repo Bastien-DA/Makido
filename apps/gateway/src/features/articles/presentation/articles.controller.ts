@@ -1,4 +1,5 @@
 import {
+  Article,
   type ArticleCategory,
   ArticleCategoryEnum,
   type GetArticlesResponse,
@@ -35,7 +36,7 @@ export class ArticlesController {
   getArticleById(
     @Param('id', ParseUUIDPipe)
     id: string,
-  ): Promise<GetArticlesResponse> {
+  ): Promise<Article> {
     return this.articlesService.getArticleById(id);
   }
 }
