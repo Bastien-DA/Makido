@@ -8,7 +8,7 @@ for (const envPath of ['.env', '../../.env']) {
   if (existsSync(envPath)) loadEnvFile(envPath);
 }
 
-const grpcUrl = process.env.ARTICLE_GRPC_URL ?? 'localhost:50054';
+const grpcUrl = process.env.ARTICLE_GRPC_URL ?? 'localhost:50055';
 
 // The article service listens without TLS, like payment and ticket
 @Global()

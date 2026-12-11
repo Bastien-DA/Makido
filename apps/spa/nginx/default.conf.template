@@ -1,0 +1,41 @@
+# Configuration nginx de l'image front (cible "front" du Dockerfile).
+# Les ${VARIABLES} sont remplacées au démarrage du conteneur par l'image nginx.
+
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+
+    # DNS de Docker : la Gateway est résolue à chaque requête, pas au démarrage,
+    # donc nginx démarre même si elle n'est pas encore lancée
+    resolver ${NGINX_RESOLVER} valid=10s;
+    set $gateway ${GATEWAY_URL};
+
+    # Même comportement que le proxy de Vite en dev : /api/articles -> Gateway /articles
+    location /api/ {
+        rewrite ^/api/(.*)$ /$1 break;
+        proxy_pass $gateway;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        # Flux SSE : pas de tampon et connexion gardée ouverte
+        proxy_set_header Connection '';
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 1h;
+    }
+
+    # Fichiers générés par Vite : noms avec hash, cache long
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    # Routage côté client (BrowserRouter) : toute autre route renvoie index.html
+    location / {
+        add_header Cache-Control "no-cache";
+        try_files $uri $uri/ /index.html;
+    }
+}
