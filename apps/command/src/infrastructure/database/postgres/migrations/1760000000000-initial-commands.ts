@@ -1,7 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
 
-// IF NOT EXISTS everywhere: the fixtures of the command database create the
-// same schema on the first start of a local database
 export class InitialCommands1760000000000 implements MigrationInterface {
   async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`

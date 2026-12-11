@@ -2,8 +2,6 @@ import type { MigrationInterface, QueryRunner } from 'typeorm';
 
 export class InitialArticles1765000000000 implements MigrationInterface {
   async up(queryRunner: QueryRunner): Promise<void> {
-    // IF NOT EXISTS everywhere: the fixtures of article-db create the same
-    // schema on the first start of a local database
     await queryRunner.query(`
       DO $$ BEGIN
         CREATE TYPE articles_category_enum AS ENUM ('BURGER', 'MENU', 'SIDE', 'DRINK', 'DESSERT', 'SAUCE');

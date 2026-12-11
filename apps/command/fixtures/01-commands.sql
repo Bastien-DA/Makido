@@ -1,30 +1,8 @@
--- Demo commands, run by the PostgreSQL image on the first start of the command
--- database only (empty volume). Their lines are those of the article
--- fixtures (apps/articles/fixtures), priced at command time. The request
+-- Demo commands, inserted by `pnpm fixtures` once the service has created
+-- the schema (TypeORM migrations). Their lines are those of the article
+-- fixtures (apps/article/fixtures), priced at command time. The request
 -- hashes are fake: these commands were never sent by a kiosk.
---
--- The tables are those of the InitialCommands migration, created here with
--- IF NOT EXISTS so the inserts can run before the service's first start: the
--- migration then finds them and changes nothing.
-
-CREATE TABLE IF NOT EXISTS command_counters (
-  day date PRIMARY KEY,
-  value integer NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS commands (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  "idempotencyKey" varchar NOT NULL UNIQUE,
-  "requestHash" varchar NOT NULL,
-  reference varchar NOT NULL,
-  "shortReference" varchar NOT NULL,
-  "createdAt" timestamptz(3) NOT NULL,
-  "totalCents" bigint NOT NULL,
-  items jsonb NOT NULL,
-  "paymentConfirmed" boolean NOT NULL DEFAULT false,
-  "ticketSent" boolean NOT NULL DEFAULT false,
-  UNIQUE (reference)
-);
+-- Re-runnable: existing rows are kept.
 
 INSERT INTO commands
   (id, "idempotencyKey", "requestHash", reference, "shortReference", "createdAt", "totalCents", items, "paymentConfirmed", "ticketSent")
@@ -52,7 +30,9 @@ VALUES
    '2026-01-15-000000003', '000000003',
    '2026-01-15T12:10:05.000Z', 640,
    '[{"articleId": "11111111-1111-4111-8111-111111111104", "name": "Frites Maison", "quantity": 2, "unitPrice": 320, "ingredients": ["pommes de terre", "sel"], "customizations": []}]'::jsonb,
-   false, false);
+   false, false)
+ON CONFLICT (id) DO NOTHING;
 
 -- The next command of that day gets 000000004
-INSERT INTO command_counters (day, value) VALUES ('2026-01-15', 3);
+INSERT INTO command_counters (day, value) VALUES ('2026-01-15', 3)
+ON CONFLICT (day) DO NOTHING;
