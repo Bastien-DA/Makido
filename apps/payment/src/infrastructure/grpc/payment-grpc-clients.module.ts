@@ -1,8 +1,6 @@
-import { credentials } from '@grpc/grpc-js';
-import { grpcOptions } from '@makido/contracts/grpc';
+import { grpcClientCredentials, grpcOptions } from '@makido/contracts/grpc';
 import { Global, Module } from '@nestjs/common';
 import { ClientsModule } from '@nestjs/microservices';
-import { readFileSync } from 'node:fs';
 
 import { config } from '../../config.js';
 
@@ -35,28 +33,10 @@ const gatewayOptions = grpcOptions('gateway', config.gatewayGrpcUrl);
 export class PaymentGrpcClientsModule {}
 
 function gatewayClientCredentials() {
-  const caPath = requiredPath(
-    'GATEWAY_GRPC_SERVER_CA_PATH',
-    config.gatewayGrpcServerCaPath,
-  );
-  const keyPath = requiredPath(
-    'PAYMENT_GRPC_PRIVATE_KEY_PATH',
-    config.paymentGrpcPrivateKeyPath,
-  );
-  const certificatePath = requiredPath(
-    'PAYMENT_GRPC_CERT_PATH',
-    config.paymentGrpcCertPath,
-  );
-
-  return credentials.createSsl(
-    readFileSync(caPath),
-    readFileSync(keyPath),
-    readFileSync(certificatePath),
-  );
-}
-
-function requiredPath(name: string, value: string): string {
-  if (!value) throw new Error(`${name} is required for Gateway gRPC`);
-
-  return value;
+  return grpcClientCredentials({
+    certificatePath: config.paymentGrpcCertPath,
+    enabled: config.grpcMtls.enabled,
+    privateKeyPath: config.paymentGrpcPrivateKeyPath,
+    serverCaPath: config.gatewayGrpcServerCaPath,
+  });
 }
