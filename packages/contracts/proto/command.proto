@@ -64,9 +64,8 @@ message PaymentConfirmedRequest {
 message PaymentConfirmedResponse {}
 
 message TicketAvailableRequest {
-  string reference = 1;
-  string ticketId = 2;
-  string ticketUrl = 3;
+  string commandId = 1;
+  string ticketUrl = 2;
 }
 
 message TicketReadyResponse {}
