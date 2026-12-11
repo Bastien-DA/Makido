@@ -1,31 +1,6 @@
--- Demo catalogue, run by the PostgreSQL image on the first start of
--- article-db only (empty volume). Fixed UUIDs: the kiosk and the command
--- service reference articles by these ids.
---
--- The table is the one of the InitialArticles migration, created here with
--- IF NOT EXISTS so the inserts can run before the service's first start: the
--- migration then finds it and changes nothing.
-
-DO $$ BEGIN
-  CREATE TYPE articles_category_enum AS ENUM ('BURGER', 'MENU', 'SIDE', 'DRINK', 'DESSERT', 'SAUCE');
-EXCEPTION WHEN duplicate_object THEN NULL; END $$;
-
-CREATE TABLE IF NOT EXISTS articles (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  name varchar(120) NOT NULL,
-  description text,
-  category articles_category_enum NOT NULL DEFAULT 'BURGER',
-  price decimal(10,2) NOT NULL CHECK (price >= 0),
-  "imageUrl" varchar,
-  stock integer NOT NULL DEFAULT 0 CHECK (stock >= 0),
-  allergens text[] NOT NULL DEFAULT '{}',
-  ingredients text[] NOT NULL DEFAULT '{}',
-  customizations jsonb NOT NULL DEFAULT '[]'::jsonb,
-  "createdAt" timestamptz NOT NULL DEFAULT now(),
-  "updatedAt" timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS articles_category_name_idx ON articles (category, name);
+-- Demo catalogue, inserted by `pnpm fixtures` once the service has created
+-- the schema (TypeORM migrations). Fixed UUIDs: the kiosk and the command
+-- service reference articles by these ids. Re-runnable: existing rows are kept.
 
 INSERT INTO articles
   (id, name, description, category, price, "imageUrl", stock, allergens, ingredients, customizations)
@@ -269,4 +244,5 @@ VALUES
    100,
    ARRAY['soja', 'sesame']::text[],
    ARRAY['riz', 'sésame', 'tofu', 'shiitakés', 'chou rouge', 'avocat']::text[],
-   '[{"id":"sauces","name":"Sauces","minSelections":0,"maxSelections":2,"includedSelections":0,"options":[{"id":"mayo-yuzu","name":"Mayonnaise yuzu","additionalPrice":0.5},{"id":"teriyaki","name":"Teriyaki","additionalPrice":0.5},{"id":"ponzu-yuzu","name":"Ponzu yuzu","additionalPrice":0.5}]},{"id":"supplements","name":"Suppléments","minSelections":0,"maxSelections":3,"includedSelections":0,"options":[{"id":"avocat","name":"Avocat","additionalPrice":1},{"id":"shiitake","name":"Shiitakés","additionalPrice":0.9},{"id":"cream-cheese","name":"Cream cheese","additionalPrice":0.8},{"id":"edamame","name":"Edamame","additionalPrice":0.7}]}]'::jsonb);
+   '[{"id":"sauces","name":"Sauces","minSelections":0,"maxSelections":2,"includedSelections":0,"options":[{"id":"mayo-yuzu","name":"Mayonnaise yuzu","additionalPrice":0.5},{"id":"teriyaki","name":"Teriyaki","additionalPrice":0.5},{"id":"ponzu-yuzu","name":"Ponzu yuzu","additionalPrice":0.5}]},{"id":"supplements","name":"Suppléments","minSelections":0,"maxSelections":3,"includedSelections":0,"options":[{"id":"avocat","name":"Avocat","additionalPrice":1},{"id":"shiitake","name":"Shiitakés","additionalPrice":0.9},{"id":"cream-cheese","name":"Cream cheese","additionalPrice":0.8},{"id":"edamame","name":"Edamame","additionalPrice":0.7}]}]'::jsonb)
+ON CONFLICT (id) DO NOTHING;

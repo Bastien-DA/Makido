@@ -15,18 +15,17 @@ Le prix de l'article inclut les sélections indiquées par `includedSelections`.
 | Ebi Tempura   |      10,50 € | De 1 à 3 crevettes tempura, dont 1 incluse ; sauces mayonnaise yuzu, teriyaki ou épicée ; avocat, cream cheese ou edamame.                      |
 | Umami Végétal |       9,90 € | Sauces mayonnaise yuzu, teriyaki ou ponzu-yuzu ; avocat, shiitakés, cream cheese ou edamame.                                                    |
 
-Les groupes de sauces autorisent jusqu'à deux sélections et les groupes de suppléments jusqu'à trois. Les tarifs et options détaillés sont définis avec les articles dans [articles.ts](../apps/command/src/fixtures/articles.ts).
+Les groupes de sauces autorisent jusqu'à deux sélections et les groupes de suppléments jusqu'à trois. Les tarifs et options détaillés sont définis avec les articles dans [01-articles.sql](../apps/article/fixtures/01-articles.sql).
 
 Les anciens burgers proposent une portion supplémentaire de garniture et des sauces ; les menus permettent de choisir un accompagnement et une boisson. Les accompagnements, boissons, desserts et la sauce possèdent également des options adaptées. Ces données sont des exemples : les allergènes de chaque option doivent être vérifiés avant une utilisation réelle.
 
 ## Chargement des données de démonstration
 
-Depuis la racine du dépôt, attendre que le MS Commande ait démarré et que TypeORM ait créé le schéma, puis charger les fixtures manuellement :
+Les fichiers `fixtures/*.sql` des MS Article et Commande ne font que des insertions : le schéma est créé par les migrations TypeORM au démarrage du service. Une fois le service démarré au moins une fois, compiler puis charger les fixtures depuis la racine :
 
 ```bash
-docker compose exec -w /workspace/apps/command ms-command node dist/seed.js
+pnpm --filter @makido/articles build && pnpm --filter @makido/articles fixtures
+pnpm --filter @makido/command build && pnpm --filter @makido/command fixtures
 ```
 
-Hors Docker, renseigner `apps/command/.env`, compiler le service avec `pnpm --filter @makido/command build`, puis exécuter `pnpm --filter @makido/command seed` depuis la racine.
-
-Cette commande de développement est idempotente. Pour les articles existants, elle ajoute les personnalisations des fixtures uniquement si la liste est vide ; les autres champs et les personnalisations non vides sont conservés. Ne l'exécutez pas sur une base de production.
+La connexion utilise le `.env` du service (`ARTICLE_DATABASE_URL` pour Article, `DB_*` pour Commande). Chaque fichier est exécuté dans une transaction, et les lignes déjà présentes sont conservées (`ON CONFLICT DO NOTHING`) : la commande peut être relancée. Ne l'exécutez pas sur une base de production.
