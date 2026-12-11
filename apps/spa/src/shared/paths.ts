@@ -7,6 +7,6 @@ export const paths = {
   cart: '/borne/panier',
   serviceMode: '/borne/mode',
   payment: '/borne/paiement',
-  order: '/borne/commande',
+  command: '/borne/commande',
   kitchen: '/cuisine',
 };

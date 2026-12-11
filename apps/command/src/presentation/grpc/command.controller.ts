@@ -1,6 +1,10 @@
 import type {
   CreateCommandRequest,
   CreateCommandResponse,
+  PaymentConfirmedRequest,
+  PaymentConfirmedResponse,
+  TicketAvailableRequest,
+  TicketAvailableResponse,
 } from '@makido/contracts';
 
 import { COMMAND_SERVICE } from '@makido/contracts';
@@ -19,9 +23,37 @@ export class CommandController {
     request: CreateCommandRequest,
   ): Promise<CreateCommandResponse> {
     try {
-      const { shortReference } = await this.service.create(request);
+      const { reference, shortReference } = await this.service.create(request);
 
-      return { shortReference };
+      return { reference, shortReference };
+    } catch (error) {
+      throw toRpcError(error);
+    }
+  }
+
+  @GrpcMethod(COMMAND_SERVICE, 'PaymentConfirmed')
+  async paymentConfirmed({
+    amount,
+    reference,
+  }: PaymentConfirmedRequest): Promise<PaymentConfirmedResponse> {
+    try {
+      await this.service.confirmPayment(reference, amount);
+
+      return {};
+    } catch (error) {
+      throw toRpcError(error);
+    }
+  }
+
+  @GrpcMethod(COMMAND_SERVICE, 'TicketAvailable')
+  async ticketAvailable({
+    commandId,
+    ticketUrl,
+  }: TicketAvailableRequest): Promise<TicketAvailableResponse> {
+    try {
+      await this.service.ticketAvailable(commandId, ticketUrl);
+
+      return {};
     } catch (error) {
       throw toRpcError(error);
     }

@@ -32,7 +32,7 @@ message CreateTicketRequest {
 
 message Ticket {
   string id = 1;
-  string order_id = 2;
+  string command_id = 2;
   string s3_key = 3;
   string created_at = 4;
 }
@@ -53,7 +53,7 @@ message GetTicketResponse {
 
 message CreatePaymentReceiptRequest {
   string payment_id = 1;
-  string order_id = 2;
+  string command_id = 2;
   int32 amount = 3;
   string currency = 4;
   string paid_at = 5;

@@ -54,11 +54,17 @@ message CreateCommandRequest {
 
 message CreateCommandResponse {
   string shortReference = 1;
+  // "2026-01-15-000000042": unique, identifies the command for the payment
+  string reference = 2;
 }
 
+// Sent by the payment service once the provider confirmed the payment
 message PaymentConfirmedRequest {
   string reference = 1;
   string createdAtUtc = 2;
+  // In cents, checked against the command total
+  int32 amount = 3;
+  string paymentId = 4;
 }
 
 message PaymentConfirmedResponse {}
@@ -67,8 +73,6 @@ message TicketAvailableRequest {
   string commandId = 1;
   string ticketUrl = 2;
 }
-
-message TicketReadyResponse {}
 
 message CreateArticleRequest {
   string name = 1;

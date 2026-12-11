@@ -1,6 +1,7 @@
-import {status} from '@grpc/grpc-js';
+import { status } from '@grpc/grpc-js';
 import {
   COMMAND_SERVICE,
+  type CommandPaidRequest,
   type CommandServiceClient,
   type CreateCommandRequest,
   type CreateCommandResponse,
@@ -16,10 +17,16 @@ import {
   OnModuleInit,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import type {ClientGrpc} from '@nestjs/microservices';
-import {firstValueFrom, Observable, ReplaySubject, Subject, timeout,} from 'rxjs';
+import type { ClientGrpc } from '@nestjs/microservices';
+import {
+  firstValueFrom,
+  Observable,
+  ReplaySubject,
+  Subject,
+  timeout,
+} from 'rxjs';
 
-import type {CommandStatus, KitchenCommand} from '../kitchen-command.js';
+import type { CommandStatus, KitchenCommand } from '../kitchen-command.js';
 
 export type CommandEvent =
   | {
@@ -30,7 +37,11 @@ export type CommandEvent =
     }
   | {
       type: 'ticket';
-      data: Record<string, never>;
+      data: { ticketUrl: string };
+    }
+  | {
+      type: 'receipt';
+      data: { receiptUrl: string };
     };
 
 @Injectable()
@@ -99,7 +110,7 @@ export class CommandService implements OnModuleInit {
       const response = await firstValueFrom(
         this.GrpcCommandService.createCommand(request).pipe(timeout(10_000)),
       );
-      this.getOrCreateCommandEvents(response.shortReference); // ! Envoyer l'url du paiement avec
+      this.getOrCreateCommandEvents(response.reference);
 
       return response;
     } catch (error: unknown) {
@@ -126,7 +137,24 @@ export class CommandService implements OnModuleInit {
     }
   }
 
-  public readyToCook(command: KitchenCommand): void {
+  /** Replayed until the command service gets an answer: cooked once */
+  commandPaid(request: CommandPaidRequest): void {
+    this.recordCommandEvent(request.reference, {
+      type: 'payment',
+      data: { status: 'SUCCEEDED' },
+    });
+    if (this.kitchenCommands.has(request.shortReference)) return;
+
+    const command: KitchenCommand = {
+      // The kitchen only shows today's commands: the short reference is unique there
+      reference: request.shortReference,
+      status: 'PREPARING',
+      serviceMode: null,
+      items: request.items,
+      createdAt: request.createdAt,
+      readyAt: null,
+      collectedAt: null,
+    };
     this.kitchenCommands.set(command.reference, command);
     this.kitchenCommands$.next(command);
   }
@@ -158,12 +186,6 @@ export class CommandService implements OnModuleInit {
     };
     this.kitchenCommands.set(reference, updated);
     this.kitchenCommands$.next(updated);
-    if (nextStatus === 'READY') {
-      this.recordCommandEvent(reference, {
-        type: 'ticket',
-        data: {},
-      });
-    }
 
     return updated;
   }

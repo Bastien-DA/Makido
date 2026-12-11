@@ -5,7 +5,7 @@ import { ServiceModePage } from './features/cart/presentation/pages/ServiceModeP
 import { ArticlePage } from './features/catalog/presentation/pages/ArticlePage';
 import { CategoriesPage } from './features/catalog/presentation/pages/CategoriesPage';
 import { CategoryPage } from './features/catalog/presentation/pages/CategoryPage';
-import { OrderPage } from './features/checkout/presentation/pages/OrderPage';
+import { CommandPage } from './features/checkout/presentation/pages/CommandPage';
 import { PaymentPage } from './features/checkout/presentation/pages/PaymentPage';
 import { KitchenPage } from './features/kitchen/presentation/pages/KitchenPage';
 import { WelcomePage } from './features/welcome/presentation/WelcomePage';
@@ -31,18 +31,18 @@ export function App() {
         <Route path={paths.cart} element={<CartPage />} />
         <Route path={paths.serviceMode} element={<ServiceModePage />} />
         <Route path={paths.payment} element={<PaymentPage />} />
-        <Route path={paths.order} element={<OrderPage />} />
+        <Route path={paths.command} element={<CommandPage />} />
       </Route>
 
       <Route element={<KitchenLayout />}>
         <Route path={paths.kitchen} element={<KitchenPage />} />
       </Route>
 
-      {/* Return URLs of Stripe, see PAYMENT_*_URL in .env.example. The order
+      {/* Return URLs of Stripe, see PAYMENT_*_URL in .env.example. The command
           page waits for the real status: the URL alone proves nothing */}
       <Route
         path="/payment/success"
-        element={<Navigate to={paths.order} replace />}
+        element={<Navigate to={paths.command} replace />}
       />
       <Route
         path="/payment/cancel"

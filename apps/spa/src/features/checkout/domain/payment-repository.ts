@@ -1,6 +1,6 @@
-import type { Order } from './order';
+import type { Command } from './command';
 import type { PaymentIntent, PaymentMethod } from './payment';
 
 export interface PaymentRepository {
-  create(order: Order, method: PaymentMethod): Promise<PaymentIntent>;
+  create(command: Command, method: PaymentMethod): Promise<PaymentIntent>;
 }

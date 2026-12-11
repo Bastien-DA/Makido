@@ -24,7 +24,7 @@ export class TicketDocumentProcessor extends WorkerHost {
 
   async process(job: Job<TicketDocumentJob>): Promise<void> {
     switch (job.data.kind) {
-      case 'order-ticket': {
+      case 'command-ticket': {
         const ticketUrl = await this.tickets.processTicketDocument(
           job.data.request,
         );

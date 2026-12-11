@@ -14,13 +14,13 @@ import {
   MongoPayment,
   MongoPaymentSchema,
 } from './infrastructure/database/mongo/payment.schema.js';
+import { GrpcCommandPaymentNotifier } from './infrastructure/grpc/command-payment.notifier.js';
 import { GrpcGatewayReceiptNotifier } from './infrastructure/grpc/gateway-receipt.notifier.js';
 import { PaymentGrpcClientsModule } from './infrastructure/grpc/payment-grpc-clients.module.js';
 import { TicketPaymentReceiptProvider } from './infrastructure/grpc/ticket-payment-receipt.provider.js';
 import { StripePaymentProvider } from './infrastructure/provider/stripe/stripe-payment.provider.js';
 import { PaymentController } from './presentation/grpc/payment.controller.js';
 import { StripeCallbackController } from './presentation/http/stripe-callback.controller.js';
-import { WebhookPaymentNotifier } from './infrastructure/notifier/webhook/webhook-payment.notifier.js';
 
 // The only place that picks the implementations: to change database,
 // provider or notifier, change its line here. The domain only knows the ports
@@ -37,7 +37,7 @@ import { WebhookPaymentNotifier } from './infrastructure/notifier/webhook/webhoo
     PaymentService,
     { provide: PaymentRepository, useClass: MongoPaymentRepository },
     { provide: PaymentProvider, useClass: StripePaymentProvider },
-    { provide: PaymentNotifier, useClass: WebhookPaymentNotifier },
+    { provide: PaymentNotifier, useClass: GrpcCommandPaymentNotifier },
     { provide: PaymentReceiptProvider, useClass: TicketPaymentReceiptProvider },
     { provide: GatewayReceiptNotifier, useClass: GrpcGatewayReceiptNotifier },
   ],

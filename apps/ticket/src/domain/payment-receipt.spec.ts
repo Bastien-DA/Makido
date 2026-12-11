@@ -47,25 +47,25 @@ await test('rejects expired receipt links', () => {
   );
 });
 
-await test('signs order ticket URLs separately from payment receipts', () => {
-  const ticketUrl = new URL(createTicketUrl('order-identifier'));
+await test('signs command ticket URLs separately from payment receipts', () => {
+  const ticketUrl = new URL(createTicketUrl('command-identifier'));
   const ticketToken = ticketUrl.searchParams.get('token');
   const receiptToken = new URL(createReceiptUrl(paymentId)).searchParams.get(
     'token',
   );
 
-  assert.equal(ticketUrl.pathname, '/tickets/order-identifier');
+  assert.equal(ticketUrl.pathname, '/tickets/command-identifier');
   assert.ok(ticketToken);
-  assert.equal(isValidTicketToken('order-identifier', ticketToken), true);
-  assert.equal(isValidTicketToken('another-order', ticketToken), false);
+  assert.equal(isValidTicketToken('command-identifier', ticketToken), true);
+  assert.equal(isValidTicketToken('another-command', ticketToken), false);
   assert.ok(receiptToken);
-  assert.equal(isValidTicketToken('order-identifier', receiptToken), false);
+  assert.equal(isValidTicketToken('command-identifier', receiptToken), false);
 });
 
 await test('renders a payment receipt as a PDF', async () => {
   const pdf = await new PdfkitTicketRenderer().renderPaymentReceipt({
     paymentId,
-    orderId: '2026-01-02-000000001',
+    commandId: '2026-01-02-000000001',
     amount: 1250,
     currency: 'eur',
     paidAt: '2026-01-02T03:04:05.000Z',
@@ -95,11 +95,11 @@ await test('accepts document jobs without rendering them synchronously', async (
         Promise.resolve({
           createdAt,
           id: 'ticket-id',
-          orderId: data.orderId,
+          commandId: data.commandId,
           s3Key: data.s3Key,
         }),
       findById: () => Promise.reject(new Error('not used')),
-      findByOrderId: () => Promise.reject(new Error('not used')),
+      findByCommandId: () => Promise.reject(new Error('not used')),
     },
     {
       read: () => Promise.reject(new Error('not used')),
@@ -120,7 +120,7 @@ await test('accepts document jobs without rendering them synchronously', async (
   );
   const request = {
     paymentId,
-    orderId: '2026-01-02-000000001',
+    commandId: '2026-01-02-000000001',
     amount: 1250,
     currency: 'eur',
     paidAt: '2026-01-02T03:04:05.000Z',
@@ -157,6 +157,6 @@ await test('accepts document jobs without rendering them synchronously', async (
   assert.equal(rendered, false);
   assert.deepEqual(queue.jobs[1], {
     jobId: 'ticket-123e4567-e89b-42d3-a456-426614174000',
-    data: { kind: 'order-ticket', request: ticketRequest },
+    data: { kind: 'command-ticket', request: ticketRequest },
   });
 });

@@ -6,5 +6,5 @@ import type {
 export const TICKET_DOCUMENTS_QUEUE = 'ticket-documents';
 
 export type TicketDocumentJob =
-  | { kind: 'order-ticket'; request: CreateTicketRequest }
+  | { kind: 'command-ticket'; request: CreateTicketRequest }
   | { kind: 'payment-receipt'; request: CreatePaymentReceiptRequest };

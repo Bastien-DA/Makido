@@ -20,7 +20,7 @@ export function usePayment() {
     try {
       const { redirectUrl } = await checkout(cart, method);
       if (redirectUrl === null) {
-        await navigate(paths.order);
+        await navigate(paths.command);
       } else {
         // Page of the provider, which sends the customer back to /payment/*
         globalThis.location.assign(redirectUrl);

@@ -40,13 +40,13 @@ Dans une feature, les dépendances vont vers le domaine :
 
 En développement, `/api` est relayé vers `http://localhost:3000` (préfixe retiré).
 
-| Route                                 | Corps ou paramètres                      | Réponse                                                        |
-| :------------------------------------ | :--------------------------------------- | :------------------------------------------------------------- |
-| `GET /articles`                       | `category`, `onlyAvailable`              | `ArticleListResponse`                                          |
-| `GET /articles/:id`                   |                                          | `ArticleResponse`                                              |
-| `POST /orders`                        | `FinalizeCommandRequest` + `serviceMode` | `FinalizeCommandResponse`                                      |
-| `POST /payments`                      | `CreatePaymentRequest` + `method`        | `CreatePaymentResponse`                                        |
-| `GET /orders/:reference/events` (SSE) |                                          | événements `payment` (`{ "status": "SUCCEEDED" }`) et `ticket` |
+| Route                                  | Corps ou paramètres                    | Réponse                                                        |
+| :------------------------------------- | :------------------------------------- | :------------------------------------------------------------- |
+| `GET /articles`                        | `category`, `onlyAvailable`            | `ArticleListResponse`                                          |
+| `GET /articles/:id`                    |                                        | `ArticleResponse`                                              |
+| `POST /command`                        | `CreateCommandRequest` + `serviceMode` | `CreateCommandResponse`                                        |
+| `POST /payments`                       | `amount`, `currency`, `commandId`      | `redirectUrl`                                                  |
+| `GET /command/:reference/events` (SSE) |                                        | événements `payment` (`{ "status": "SUCCEEDED" }`) et `ticket` |
 
 - `serviceMode` (`EAT_IN`, `TAKE_AWAY`) et `method` (`CARD`, `APPLE_PAY`, `GOOGLE_PAY`, `CASH`) n'existent pas encore dans les fichiers `.proto`.
 - Le flux SSE doit envoyer l'état courant dès la connexion : le paiement est souvent confirmé pendant que le client est encore sur la page Stripe.

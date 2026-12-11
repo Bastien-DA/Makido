@@ -73,6 +73,15 @@ export class PostgresCommandRepository extends CommandRepository {
     return toCommand(entity);
   }
 
+  async findById(id: string): Promise<Command> {
+    const entity = await this.dataSource
+      .getRepository(CommandEntity)
+      .findOneBy({ id });
+    if (!entity) throw new CommandNotFoundError(id);
+
+    return toCommand(entity);
+  }
+
   async markPaymentConfirmed(id: string): Promise<void> {
     await this.dataSource
       .getRepository(CommandEntity)

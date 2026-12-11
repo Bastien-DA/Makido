@@ -6,7 +6,7 @@ Génère les tickets de caisse et reçus de paiement (contrat `ticket.proto`).
 - `GetTicket` : renvoie les métadonnées du ticket créé.
 - `CreatePaymentReceipt` : met en file la génération d'un PDF thermique 80 mm et renvoie immédiatement un accusé de réception.
 - `GET /receipts/:paymentId?token=...` : sert le PDF si le token est valide.
-- `GET /tickets/:orderId?token=...` : sert le ticket de commande si le token est valide.
+- `GET /tickets/:commandId?token=...` : sert le ticket de commande si le token est valide.
 
 Les deux méthodes de création répondent immédiatement avec `accepted` et un
 `jobId`. La génération est réalisée par le worker BullMQ `ticket-documents`,

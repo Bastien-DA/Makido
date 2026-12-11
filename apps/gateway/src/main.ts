@@ -15,7 +15,7 @@ async function bootstrap() {
   }
 
   const app = await NestFactory.create(AppModule);
-  const grpcPort = process.env.GATEWAY_GRPC_PORT ?? '50055';
+  const grpcPort = process.env.GATEWAY_GRPC_PORT ?? '50054';
   const grpcConfig = grpcOptions('gateway', `0.0.0.0:${grpcPort}`);
   app.connectMicroservice({
     ...grpcConfig,

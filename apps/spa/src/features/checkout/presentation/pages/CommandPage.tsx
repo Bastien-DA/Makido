@@ -8,36 +8,38 @@ import { buttonStyles } from '@/shared/ui/button-styles';
 import { SakuraBranch, Sunrise, WaveCounter } from '@/shared/ui/Decor';
 import { Icon } from '@/shared/ui/Icon';
 
-import { formatOrderNumber, type Order } from '../../domain/order';
-import { useOrderTracking } from '../hooks/use-order-tracking';
+import { type Command, formatCommandNumber } from '../../domain/command';
+import { useCommandTracking } from '../hooks/use-command-tracking';
 
-export function OrderPage() {
-  const { command } = useDependencies();
-  // Read once: the command is cleared as soon as the payment is confirmed
-  const [order] = useState(() => command.load()?.order ?? null);
+export function CommandPage() {
+  const { session } = useDependencies();
+  // Read once: the session is cleared as soon as the payment is confirmed
+  const [command] = useState(() => session.load()?.command ?? null);
 
-  return order ? (
-    <OrderStatus order={order} />
+  return command ? (
+    <CommandProgress command={command} />
   ) : (
     <Navigate to={paths.home} replace />
   );
 }
 
-interface OrderStatusProps {
-  order: Order;
+interface CommandProgressProps {
+  command: Command;
 }
 
-function OrderStatus({ order }: Readonly<OrderStatusProps>) {
-  const { command } = useDependencies();
+function CommandProgress({ command }: Readonly<CommandProgressProps>) {
+  const { session } = useDependencies();
   const { clear } = useCart();
   const navigate = useNavigate();
-  const { isTicketReady, payment } = useOrderTracking(order.reference);
+  const { payment, receiptUrl, ticketUrl } = useCommandTracking(
+    command.reference,
+  );
 
   // The next customer starts from scratch, even with the very same cart
   const endSession = useCallback(() => {
     clear();
-    command.clear();
-  }, [command, clear]);
+    session.clear();
+  }, [session, clear]);
 
   useEffect(() => {
     if (payment === 'confirmed') {
@@ -67,12 +69,20 @@ function OrderStatus({ order }: Readonly<OrderStatusProps>) {
           text="Merci pour votre confiance"
           title="Commande confirmée"
         >
-          <OrderNumber reference={order.reference} />
+          <CommandNumber reference={command.shortReference} />
           <p className="text-lg text-muted" role="status">
-            {isTicketReady
-              ? 'Votre ticket est prêt'
-              : 'Votre ticket est en préparation…'}
+            {ticketUrl === null
+              ? 'Votre ticket est en préparation…'
+              : 'Votre ticket est prêt'}
           </p>
+          <div className="flex w-full max-w-md flex-col gap-3">
+            {ticketUrl ? (
+              <DownloadLink href={ticketUrl} label="Ticket de commande" />
+            ) : null}
+            {receiptUrl ? (
+              <DownloadLink href={receiptUrl} label="Ticket de caisse" />
+            ) : null}
+          </div>
           {homeButton}
         </StatusScreen>
       );
@@ -102,7 +112,7 @@ function OrderStatus({ order }: Readonly<OrderStatusProps>) {
           text="Présentez ce numéro au comptoir, notre équipe va vérifier votre paiement."
           title="Confirmation en attente"
         >
-          <OrderNumber reference={order.reference} />
+          <CommandNumber reference={command.shortReference} />
           {homeButton}
         </StatusScreen>
       );
@@ -119,16 +129,31 @@ function OrderStatus({ order }: Readonly<OrderStatusProps>) {
   }
 }
 
-interface OrderNumberProps {
+interface DownloadLinkProps {
+  href: string;
+  label: string;
+}
+
+/** The document server answers with an attachment: the browser saves the PDF */
+function DownloadLink({ href, label }: Readonly<DownloadLinkProps>) {
+  return (
+    <a className={buttonStyles.outline} href={href}>
+      <Icon name="download" />
+      {label}
+    </a>
+  );
+}
+
+interface CommandNumberProps {
   reference: string;
 }
 
-function OrderNumber({ reference }: Readonly<OrderNumberProps>) {
+function CommandNumber({ reference }: Readonly<CommandNumberProps>) {
   return (
     <p className="w-full max-w-md rounded-2xl bg-cream px-8 py-6 text-xl text-onyx">
       Votre numéro de commande
       <strong className="mt-1 block text-6xl font-medium tabular-nums">
-        {formatOrderNumber(reference)}
+        {formatCommandNumber(reference)}
       </strong>
     </p>
   );

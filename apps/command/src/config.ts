@@ -13,7 +13,8 @@ export const config = {
     port: Number(env('DB_PORT', '5432')),
     username: env('DB_USER', 'command_user'),
   },
-  grpcUrl: env('GRPC_URL', '0.0.0.0:50051'),
-  httpPort: Number(env('HTTP_PORT', '3000')),
+  gatewayGrpcUrl: env('GATEWAY_GRPC_URL', 'localhost:50054'),
+  grpcUrl: `0.0.0.0:${env('COMMAND_GRPC_PORT', '50051')}`,
+  httpPort: Number(env('COMMAND_HTTP_PORT', '3001')),
   ticketGrpcUrl: env('TICKET_GRPC_URL', 'localhost:50053'),
 };
