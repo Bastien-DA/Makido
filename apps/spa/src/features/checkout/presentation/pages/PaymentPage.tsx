@@ -21,8 +21,14 @@ const methods: { label: string; value: PaymentMethod }[] = [
   { label: 'Espèces', value: 'CASH' },
 ];
 
-function getMessage(hasError: boolean, isCanceled: boolean): null | string {
-  if (hasError) {
+function getMessage(
+  state: ReturnType<typeof usePayment>['state'],
+  isCanceled: boolean,
+): null | string {
+  if (state === 'out-of-stock') {
+    return "Un article de votre panier n'est plus disponible. Modifiez votre panier.";
+  }
+  if (state === 'error') {
     return "Le paiement n'a pas pu être lancé. Veuillez réessayer.";
   }
 
@@ -44,7 +50,7 @@ export function PaymentPage() {
 
   const isPending = state === 'pending';
   const { canceled = false } = (location.state ?? {}) as { canceled?: boolean };
-  const message = getMessage(state === 'error', canceled && !isPending);
+  const message = getMessage(state, canceled && !isPending);
 
   return (
     <Screen

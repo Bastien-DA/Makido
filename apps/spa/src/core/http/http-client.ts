@@ -1,10 +1,13 @@
 export class HttpError extends Error {
   readonly status: number;
+  /** The `code` of the error body, when the gateway sends one */
+  readonly code: string | undefined;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.name = 'HttpError';
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -86,9 +89,13 @@ export class HttpClient {
       signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
     });
     if (!response.ok) {
+      const body = (await response.json().catch(() => null)) as null | {
+        code?: unknown;
+      };
       throw new HttpError(
         response.status,
         `${init.method ?? 'GET'} ${path} a répondu ${response.status}`,
+        typeof body?.code === 'string' ? body.code : undefined,
       );
     }
 

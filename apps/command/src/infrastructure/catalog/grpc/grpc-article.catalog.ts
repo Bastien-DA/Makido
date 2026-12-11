@@ -17,6 +17,7 @@ import {
   ArticleNotFoundError,
   CatalogMismatchError,
   InvalidCommandError,
+  OutOfStockError,
   ServiceUnavailableError,
 } from '../../../domain/command.errors.js';
 import {
@@ -111,6 +112,7 @@ function toDomainError(error: unknown): Error {
   const { code, details } = grpcFields(error);
   if (code === status.NOT_FOUND) return new ArticleNotFoundError(details);
   if (code === status.INVALID_ARGUMENT) return new InvalidCommandError(details);
+  if (code === status.RESOURCE_EXHAUSTED) return new OutOfStockError(details);
   if (code === status.FAILED_PRECONDITION) {
     return new CatalogMismatchError(details);
   }

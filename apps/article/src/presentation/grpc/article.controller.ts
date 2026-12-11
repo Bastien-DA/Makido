@@ -157,10 +157,10 @@ function toRpcError(error: unknown): unknown {
   if (error instanceof InvalidArticleError) {
     return rpcError(status.INVALID_ARGUMENT, error.message);
   }
-  if (
-    error instanceof OutOfStockError ||
-    error instanceof ReservationExpiredError
-  ) {
+  if (error instanceof OutOfStockError) {
+    return rpcError(status.RESOURCE_EXHAUSTED, error.message);
+  }
+  if (error instanceof ReservationExpiredError) {
     return rpcError(status.FAILED_PRECONDITION, error.message);
   }
   if (

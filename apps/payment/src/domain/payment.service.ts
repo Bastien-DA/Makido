@@ -75,6 +75,30 @@ export class PaymentService {
     await this.notifySettled(payment);
   }
 
+  /** The customer left the provider page: its stock can go back to the shelf */
+  async cancelPayment(commandId: string): Promise<void> {
+    const cleanCommandId = commandId.trim();
+    if (!cleanCommandId) throw new InvalidPaymentError('commandId is required');
+
+    const pending = await this.payments.findPendingByCommandId(cleanCommandId);
+    if (!pending) return;
+    if (pending.externalId) {
+      let isClosed;
+      try {
+        isClosed = await this.provider.cancel(pending.externalId);
+      } catch (error) {
+        this.logger.error(
+          `Payment ${pending.id} could not be canceled: ${message(error)}`,
+        );
+        throw new ProviderUnavailableError('The payment provider failed');
+      }
+      if (!isClosed) return;
+    }
+
+    const failed = await this.payments.finalize(pending.id, 'FAILED');
+    if (failed) await this.notifySettled(failed);
+  }
+
   async handleReceiptReady(input: unknown): Promise<void> {
     const callback = validateReceiptReady(input);
 

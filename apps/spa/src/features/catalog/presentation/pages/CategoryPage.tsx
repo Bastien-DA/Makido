@@ -1,5 +1,6 @@
 import { Link, Navigate, useParams } from 'react-router';
 
+import { quantityOf } from '@/features/cart/domain/cart';
 import { useCart } from '@/features/cart/presentation/CartContext';
 import { CartLink } from '@/features/cart/presentation/components/CartLink';
 import { paths } from '@/shared/paths';
@@ -9,6 +10,7 @@ import { buttonStyles } from '@/shared/ui/button-styles';
 import { Icon } from '@/shared/ui/Icon';
 import { Screen } from '@/shared/ui/Screen';
 
+import { useAvailableStock } from '../AvailabilityContext';
 import { categories, type CategoryView } from '../categories';
 import { ArticleCard } from '../components/ArticleCard';
 import { useArticlesByCategory } from '../hooks/use-articles';
@@ -32,10 +34,7 @@ function CategoryArticles({ category }: Readonly<CategoryArticlesProps>) {
   const { add, cart } = useCart();
   const { retry, state } = useArticlesByCategory(category.category);
 
-  const quantityInCart = (articleId: string) =>
-    cart.lines
-      .filter((line) => line.article.id === articleId)
-      .reduce((total, line) => total + line.quantity, 0);
+  const availableStock = useAvailableStock();
 
   return (
     <Screen
@@ -67,7 +66,8 @@ function CategoryArticles({ category }: Readonly<CategoryArticlesProps>) {
                 <ArticleCard
                   key={article.id}
                   article={article}
-                  quantityInCart={quantityInCart(article.id)}
+                  availableStock={availableStock(article)}
+                  quantityInCart={quantityOf(cart, article.id)}
                   onAdd={() => {
                     add(article);
                   }}

@@ -32,6 +32,30 @@ export interface Command {
   items: CommandLine[];
   paymentConfirmed: boolean;
   ticketSent: boolean;
+  stats: CommandStats;
+}
+
+/** When the command changed status: null until it does */
+export interface CommandStats {
+  paidAt: Date | null;
+  ticketSentAt: Date | null;
+  readyAt: Date | null;
+  collectedAt: Date | null;
+}
+
+export type KitchenStatus = 'COLLECTED' | 'PREPARING' | 'READY';
+
+export const NO_STATS: CommandStats = {
+  collectedAt: null,
+  paidAt: null,
+  readyAt: null,
+  ticketSentAt: null,
+};
+
+export function kitchenStatus({ stats }: Command): KitchenStatus {
+  if (stats.collectedAt) return 'COLLECTED';
+
+  return stats.readyAt ? 'READY' : 'PREPARING';
 }
 
 export type NewCommand = Pick<

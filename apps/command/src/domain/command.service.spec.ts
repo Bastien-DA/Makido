@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Command, NewCommand } from './command.js';
+import type { Command, KitchenStatus, NewCommand } from './command.js';
 import type {
   CatalogValidation,
   StockShortage,
@@ -10,15 +10,19 @@ import {
   ArticleNotFoundError,
   CatalogMismatchError,
   CommandNotFoundError,
+  CommandStatusError,
   IdempotencyConflictError,
   InvalidCommandError,
+  OutOfStockError,
 } from './command.errors.js';
+import { NO_STATS } from './command.js';
 import { CommandService } from './command.service.js';
 import { ArticleCatalog } from './ports/article-catalog.js';
 import { CommandNotifier } from './ports/command-notifier.js';
 import { CommandRepository } from './ports/command.repository.js';
 import { TicketSender } from './ports/ticket-sender.js';
 
+const PAID_AT = '2026-01-15T12:01:00.000Z';
 const BURGER_ID = '11111111-1111-4111-8111-111111111101';
 
 const burgerLine = {
@@ -48,6 +52,7 @@ class InMemoryCommandRepository extends CommandRepository {
       paymentConfirmed: false,
       reference: `2026-01-15-${shortReference}`,
       shortReference,
+      stats: NO_STATS,
       ticketSent: false,
     };
     this.commands.push(command);
@@ -73,21 +78,48 @@ class InMemoryCommandRepository extends CommandRepository {
       : Promise.reject(new CommandNotFoundError(id));
   }
 
-  markPaymentConfirmed(id: string): Promise<void> {
-    this.update(id, { paymentConfirmed: true });
+  findPaidSince(since: Date): Promise<Command[]> {
+    return Promise.resolve(
+      this.commands.filter(
+        ({ stats }) => stats.paidAt && stats.paidAt >= since,
+      ),
+    );
+  }
+
+  markPaymentConfirmed(id: string, paidAt: Date): Promise<void> {
+    this.update(id, { paymentConfirmed: true }, { paidAt });
 
     return Promise.resolve();
   }
 
-  markTicketSent(id: string): Promise<void> {
-    this.update(id, { ticketSent: true });
+  markTicketSent(id: string, at: Date): Promise<void> {
+    this.update(id, { ticketSent: true }, { ticketSentAt: at });
 
     return Promise.resolve();
   }
 
-  private update(id: string, changes: Partial<Command>): void {
+  recordKitchenStatus(
+    id: string,
+    status: Exclude<KitchenStatus, 'PREPARING'>,
+    at: Date,
+  ): Promise<void> {
+    const field = status === 'READY' ? 'readyAt' : 'collectedAt';
+    this.update(id, {}, { [field]: at });
+
+    return Promise.resolve();
+  }
+
+  private update(
+    id: string,
+    changes: Partial<Command>,
+    stats: Partial<Command['stats']> = {},
+  ): void {
     const command = this.commands.find((candidate) => candidate.id === id);
-    if (command) Object.assign(command, changes);
+    if (command) {
+      Object.assign(command, changes, {
+        stats: { ...command.stats, ...stats },
+      });
+    }
   }
 }
 
@@ -179,7 +211,7 @@ describe('CommandService.create', () => {
     ];
 
     await expect(service.create(request())).rejects.toThrow(
-      'Article out of stock: Classic Cheese Burger.',
+      new OutOfStockError('Article out of stock: Classic Cheese Burger.'),
     );
     expect(catalog.validateCommand).toHaveBeenCalledWith(
       request().items,
@@ -197,10 +229,10 @@ describe('CommandService.create', () => {
     ]);
 
     catalog.reserveStock.mockRejectedValueOnce(
-      new CatalogMismatchError('Article out of stock'),
+      new OutOfStockError('Article out of stock'),
     );
     await expect(service.create(request('key-2'))).rejects.toThrow(
-      'Article out of stock',
+      OutOfStockError,
     );
     expect(commands.commands).toHaveLength(1);
   });
@@ -223,7 +255,10 @@ describe('CommandService.create', () => {
     expect(retry.shortReference).toBe(first.shortReference);
     expect(commands.commands).toHaveLength(1);
     expect(catalog.validateCommand).toHaveBeenCalledTimes(1);
-    expect(catalog.reserveStock).toHaveBeenCalledTimes(1);
+    // Holds again under the same key: nothing more while still held
+    expect(catalog.reserveStock).toHaveBeenNthCalledWith(2, 'key-1', [
+      { articleId: BURGER_ID, quantity: 2 },
+    ]);
     await expect(
       service.create({ ...request(), totalCents: '750' }),
     ).rejects.toThrow(IdempotencyConflictError);
@@ -260,7 +295,7 @@ describe('CommandService.confirmPayment', () => {
     const { commands, service, tickets } = setup();
     const command = await service.create(request());
 
-    await service.confirmPayment(command.reference, 1500);
+    await service.confirmPayment(command.reference, 1500, PAID_AT);
     expect(tickets.send).toHaveBeenCalledWith(
       expect.objectContaining({ id: command.id }),
     );
@@ -274,7 +309,7 @@ describe('CommandService.confirmPayment', () => {
     const { notifier, service } = setup();
     const command = await service.create(request());
 
-    await service.confirmPayment(command.reference, 1500);
+    await service.confirmPayment(command.reference, 1500, PAID_AT);
     expect(notifier.commandPaid).toHaveBeenCalledWith(
       expect.objectContaining({ reference: command.reference }),
     );
@@ -284,8 +319,8 @@ describe('CommandService.confirmPayment', () => {
     const { catalog, notifier, service, tickets } = setup();
     const command = await service.create(request());
 
-    await service.confirmPayment(command.reference, 1500);
-    await service.confirmPayment(command.reference, 1500);
+    await service.confirmPayment(command.reference, 1500, PAID_AT);
+    await service.confirmPayment(command.reference, 1500, PAID_AT);
     expect(catalog.confirmStock).toHaveBeenCalledTimes(1);
     expect(tickets.send).toHaveBeenCalledTimes(1);
     expect(notifier.commandPaid).toHaveBeenCalledTimes(2);
@@ -295,9 +330,9 @@ describe('CommandService.confirmPayment', () => {
     const { commands, service } = setup();
     const command = await service.create(request());
 
-    await expect(service.confirmPayment(command.reference, 1)).rejects.toThrow(
-      CatalogMismatchError,
-    );
+    await expect(
+      service.confirmPayment(command.reference, 1, PAID_AT),
+    ).rejects.toThrow(CatalogMismatchError);
     expect(commands.commands[0]).toMatchObject({ paymentConfirmed: false });
   });
 
@@ -306,7 +341,7 @@ describe('CommandService.confirmPayment', () => {
     const command = await service.create(request());
     catalog.confirmStock.mockResolvedValueOnce(false);
 
-    await service.confirmPayment(command.reference, 1500);
+    await service.confirmPayment(command.reference, 1500, PAID_AT);
     expect(catalog.confirmStock).toHaveBeenCalledWith('key-1');
     expect(tickets.send).toHaveBeenCalledTimes(1);
   });
@@ -317,7 +352,7 @@ describe('CommandService.confirmPayment', () => {
     tickets.send.mockRejectedValueOnce(new Error('ticket down'));
 
     await expect(
-      service.confirmPayment(command.reference, 1500),
+      service.confirmPayment(command.reference, 1500, PAID_AT),
     ).rejects.toThrow('ticket down');
     expect(commands.commands[0]).toMatchObject({
       paymentConfirmed: true,
@@ -329,9 +364,9 @@ describe('CommandService.confirmPayment', () => {
     const { service } = setup();
 
     await expect(
-      service.confirmPayment('2026-01-15-000000042', 1500),
+      service.confirmPayment('2026-01-15-000000042', 1500, PAID_AT),
     ).rejects.toThrow(CommandNotFoundError);
-    await expect(service.confirmPayment('42', 1500)).rejects.toThrow(
+    await expect(service.confirmPayment('42', 1500, PAID_AT)).rejects.toThrow(
       InvalidCommandError,
     );
   });
@@ -351,6 +386,124 @@ describe('CommandService.ticketAvailable', () => {
       service.ticketAvailable('unknown', 'http://localhost/ticket.pdf'),
     ).rejects.toThrow(CommandNotFoundError);
     await expect(service.ticketAvailable(command.id, '')).rejects.toThrow(
+      InvalidCommandError,
+    );
+  });
+});
+
+async function paidCommand() {
+  const context = setup();
+  const command = await context.service.create(request());
+  await context.service.confirmPayment(command.reference, 1500, PAID_AT);
+
+  return { ...context, command };
+}
+
+describe('CommandService status times', () => {
+  it('stores when the command was paid and its ticket sent', async () => {
+    const { commands } = await paidCommand();
+
+    expect(commands.commands[0].stats.paidAt).toEqual(new Date(PAID_AT));
+    expect(commands.commands[0].stats.ticketSentAt).toBeInstanceOf(Date);
+  });
+
+  it('refuses a payment without a valid time', async () => {
+    const { service } = setup();
+    const command = await service.create(request());
+
+    await expect(
+      service.confirmPayment(command.reference, 1500, 'yesterday'),
+    ).rejects.toThrow(InvalidCommandError);
+  });
+});
+
+describe('CommandService.updateKitchenStatus', () => {
+  it('moves a paid command to ready, then collected, storing each time', async () => {
+    const { command, commands, service } = await paidCommand();
+
+    const ready = await service.updateKitchenStatus(command.reference, 'READY');
+    expect(ready.stats.readyAt).toBeInstanceOf(Date);
+    const collected = await service.updateKitchenStatus(
+      command.reference,
+      'COLLECTED',
+    );
+    expect(collected.stats.collectedAt).toBeInstanceOf(Date);
+    expect(commands.commands[0].stats).toMatchObject({
+      collectedAt: collected.stats.collectedAt,
+      readyAt: ready.stats.readyAt,
+    });
+  });
+
+  it('accepts the same move twice without changing its time', async () => {
+    const { command, service } = await paidCommand();
+
+    const first = await service.updateKitchenStatus(command.reference, 'READY');
+    const again = await service.updateKitchenStatus(command.reference, 'READY');
+    expect(again.stats.readyAt).toEqual(first.stats.readyAt);
+  });
+
+  it('refuses skipped, backward and unpaid moves', async () => {
+    const { command, service } = await paidCommand();
+
+    await expect(
+      service.updateKitchenStatus(command.reference, 'COLLECTED'),
+    ).rejects.toThrow(CommandStatusError);
+    await service.updateKitchenStatus(command.reference, 'READY');
+    await service.updateKitchenStatus(command.reference, 'COLLECTED');
+    await expect(
+      service.updateKitchenStatus(command.reference, 'READY'),
+    ).rejects.toThrow(CommandStatusError);
+
+    const unpaid = await service.create(request('key-2'));
+    await expect(
+      service.updateKitchenStatus(unpaid.reference, 'READY'),
+    ).rejects.toThrow(CommandStatusError);
+    await expect(
+      service.updateKitchenStatus(command.reference, 'PREPARING'),
+    ).rejects.toThrow(InvalidCommandError);
+  });
+});
+
+describe('CommandService.listTodayCommands', () => {
+  it('lists the commands paid since midnight UTC', async () => {
+    const { command, service } = await paidCommand();
+
+    await expect(
+      service.listTodayCommands(new Date('2026-01-15T23:00:00.000Z')),
+    ).resolves.toEqual([expect.objectContaining({ id: command.id })]);
+    await expect(
+      service.listTodayCommands(new Date('2026-01-16T08:00:00.000Z')),
+    ).resolves.toEqual([]);
+  });
+});
+
+describe('CommandService.paymentFailed', () => {
+  it('gives back the stock of an unpaid command', async () => {
+    const { catalog, service } = setup();
+    const command = await service.create(request());
+
+    await service.paymentFailed(command.reference);
+
+    expect(catalog.releaseStock).toHaveBeenCalledWith('key-1');
+  });
+
+  it('keeps the stock of a paid command, and a retry holds nothing', async () => {
+    const { catalog, command, service } = await paidCommand();
+
+    await service.paymentFailed(command.reference);
+    await service.create(request());
+
+    expect(catalog.releaseStock).not.toHaveBeenCalled();
+    expect(catalog.reserveStock).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses an unknown or invalid reference', async () => {
+    const { service } = setup();
+
+    await expect(service.paymentFailed('2026-01-15-000000042')).rejects.toThrow(
+      CommandNotFoundError,
+    );
+    await expect(service.paymentFailed('42')).rejects.toThrow(
       InvalidCommandError,
     );
   });

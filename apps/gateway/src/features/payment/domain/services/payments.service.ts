@@ -57,4 +57,28 @@ export class PaymentsService implements OnModuleInit {
       throw new BadGatewayException('Payment creation failed.');
     }
   }
+
+  async cancel(commandId: string): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.grpcPaymentService
+          .cancelPayment({ commandId })
+          .pipe(timeout(15_000)),
+      );
+    } catch (error: unknown) {
+      this.logger.error(`Payment cancel of ${commandId} failed`, error);
+      if (typeof error === 'object' && error !== null && 'code' in error) {
+        switch (error.code) {
+          case status.INVALID_ARGUMENT:
+            throw new BadRequestException('Invalid command.');
+          case status.UNAVAILABLE:
+          case status.DEADLINE_EXCEEDED:
+            throw new ServiceUnavailableException(
+              'The payment service is unavailable.',
+            );
+        }
+      }
+      throw new BadGatewayException('Payment cancel failed.');
+    }
+  }
 }

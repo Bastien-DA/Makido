@@ -38,6 +38,12 @@ export interface TicketReceiptReadyRequest {
 
 export type TicketReceiptReadyResponse = Record<string, never>;
 
+export interface CancelPaymentRequest {
+  commandId: string;
+}
+
+export type CancelPaymentResponse = Record<string, never>;
+
 export interface PaymentServiceClient {
   createPayment(
     request: CreatePaymentRequest,
@@ -45,4 +51,7 @@ export interface PaymentServiceClient {
   paymentReceiptReady(
     request: TicketReceiptReadyRequest,
   ): Observable<TicketReceiptReadyResponse>;
+  cancelPayment(
+    request: CancelPaymentRequest,
+  ): Observable<CancelPaymentResponse>;
 }

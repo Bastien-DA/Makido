@@ -9,10 +9,13 @@ import { type CartLine, lineTotalCents } from '../../domain/cart';
 
 interface CartLineItemProps {
   line: CartLine;
+  /** More asked than the units left: the cart cannot be validated */
+  isUnavailable: boolean;
   onQuantityChange: (quantity: number) => void;
 }
 
 export function CartLineItem({
+  isUnavailable,
   line,
   onQuantityChange,
 }: Readonly<CartLineItemProps>) {
@@ -23,7 +26,7 @@ export function CartLineItem({
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line/60 bg-panel p-4">
       <Picture
         alt=""
-        className="size-20 shrink-0 rounded-xl @xl:size-24"
+        className={`size-20 shrink-0 rounded-xl @xl:size-24 ${isUnavailable ? 'opacity-50 grayscale' : ''}`}
         icon={categoryOf(article.category).icon}
         src={article.imageUrl}
       />
@@ -33,6 +36,11 @@ export function CartLineItem({
         <p className="mt-1 text-lg font-medium tabular-nums">
           {formatPrice(lineTotalCents(line))}
         </p>
+        {isUnavailable && (
+          <p className="mt-1 text-base font-medium text-satsuma" role="alert">
+            Attention, cet article n&apos;est plus disponible
+          </p>
+        )}
       </div>
       <div className="ml-auto flex items-center gap-3">
         <QuantityStepper

@@ -6,6 +6,10 @@ package payment;
 service PaymentService {
   rpc CreatePayment (CreatePaymentRequest) returns (CreatePaymentResponse);
   rpc PaymentReceiptReady (TicketReceiptReadyRequest) returns (TicketReceiptReadyResponse);
+  // The customer left the provider page: its pending payment can no longer be
+  // paid and becomes FAILED. Does nothing without a pending payment or when
+  // the provider already took the money
+  rpc CancelPayment (CancelPaymentRequest) returns (CancelPaymentResponse);
 }
 
 enum PaymentStatus {
@@ -53,3 +57,9 @@ message TicketReceiptReadyRequest {
 }
 
 message TicketReceiptReadyResponse {}
+
+message CancelPaymentRequest {
+  string command_id = 1;
+}
+
+message CancelPaymentResponse {}

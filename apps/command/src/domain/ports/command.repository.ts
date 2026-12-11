@@ -1,4 +1,8 @@
-import { type Command, type NewCommand } from '../command.js';
+import {
+  type Command,
+  type KitchenStatus,
+  type NewCommand,
+} from '../command.js';
 
 export abstract class CommandRepository {
   /** `undefined` for a new command: an unknown key is the normal case, not an error */
@@ -12,7 +16,16 @@ export abstract class CommandRepository {
   /** Throws CommandNotFoundError */
   abstract findById(id: string): Promise<Command>;
 
-  abstract markPaymentConfirmed(id: string): Promise<void>;
+  /** The commands paid since this time, oldest payment first */
+  abstract findPaidSince(since: Date): Promise<Command[]>;
 
-  abstract markTicketSent(id: string): Promise<void>;
+  abstract markPaymentConfirmed(id: string, paidAt: Date): Promise<void>;
+
+  abstract markTicketSent(id: string, at: Date): Promise<void>;
+
+  abstract recordKitchenStatus(
+    id: string,
+    status: Exclude<KitchenStatus, 'PREPARING'>,
+    at: Date,
+  ): Promise<void>;
 }

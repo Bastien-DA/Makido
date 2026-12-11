@@ -7,6 +7,10 @@ import { mockArticles } from './articles.mock';
 
 const LATENCY_MS = 250;
 
+function stopListening(): void {
+  // Nothing to stop: no stream is opened
+}
+
 export class MockArticleRepository implements ArticleRepository {
   async findByCategory(category: ArticleCategory): Promise<Article[]> {
     await delay(LATENCY_MS);
@@ -22,5 +26,10 @@ export class MockArticleRepository implements ArticleRepository {
     }
 
     return article;
+  }
+
+  /** The mock stock never changes */
+  listenAvailability(): () => void {
+    return stopListening;
   }
 }

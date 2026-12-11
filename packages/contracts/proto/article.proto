@@ -21,7 +21,7 @@ service ArticleService {
   rpc ValidateCommand (ValidateCommandRequest) returns (ValidateCommandResponse);
   // Stock reservation of a command, by its key (the idempotency key).
   // Reserve holds the stock without taking it, all or nothing
-  // (FAILED_PRECONDITION when an article lacks it); the same key twice
+  // (RESOURCE_EXHAUSTED when an article lacks it); the same key twice
   // reserves once
   rpc ReserveStock (ReserveStockRequest) returns (StockReservationResponse);
   // Stops holding the stock: the command could not be saved. Does nothing for

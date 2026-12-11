@@ -10,4 +10,9 @@ export class MockPaymentRepository implements PaymentRepository {
 
     return { redirectUrl: null };
   }
+
+  /** No provider page to leave */
+  async cancel(): Promise<void> {
+    await delay(0);
+  }
 }

@@ -7,13 +7,18 @@ import {
 import {
   Controller,
   Get,
+  type MessageEvent,
   Param,
   ParseEnumPipe,
   ParseUUIDPipe,
   Query,
+  Sse,
 } from '@nestjs/common';
+import { interval, map, merge, Observable } from 'rxjs';
 
 import { ArticlesService } from '../domain/services/articles.service.js';
+
+const SSE_KEEP_ALIVE_MS = 25_000;
 
 @Controller('articles')
 export class ArticlesController {
@@ -27,9 +32,21 @@ export class ArticlesController {
     )
     category?: ArticleCategory,
   ): Promise<GetArticlesResponse> {
-    return this.articlesService.getArticles({
-      category,
-    });
+    // The kiosk greys out the articles out of stock: it needs them too
+    return this.articlesService.getArticles({ category, onlyAvailable: false });
+  }
+
+  /** Units left of an article, sent to the kiosks when they change */
+  @Sse('events')
+  availabilityEvents(): Observable<MessageEvent> {
+    const availability = this.articlesService
+      .getAvailability()
+      .pipe(map((data): MessageEvent => ({ type: 'availability', data })));
+    const keepAlive = interval(SSE_KEEP_ALIVE_MS).pipe(
+      map((): MessageEvent => ({ comment: 'keep-alive' })),
+    );
+
+    return merge(availability, keepAlive);
   }
 
   @Get(':id')

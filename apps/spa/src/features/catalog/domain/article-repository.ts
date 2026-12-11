@@ -1,4 +1,4 @@
-import type { Article, ArticleCategory } from './article';
+import type { Article, ArticleAvailability, ArticleCategory } from './article';
 
 export interface ArticleRepository {
   findByCategory(
@@ -6,4 +6,8 @@ export interface ArticleRepository {
     signal?: AbortSignal,
   ): Promise<Article[]>;
   findById(id: string, signal?: AbortSignal): Promise<Article>;
+  /** Returns the function that stops listening */
+  listenAvailability(
+    onChange: (availability: ArticleAvailability) => void,
+  ): () => void;
 }

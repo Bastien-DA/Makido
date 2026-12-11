@@ -70,3 +70,23 @@ export function cartTotalCents(cart: Cart): number {
 export function countArticles(cart: Cart): number {
   return cart.lines.reduce((total, line) => total + line.quantity, 0);
 }
+
+export function quantityOf(cart: Cart, articleId: string): number {
+  return cart.lines
+    .filter((line) => line.article.id === articleId)
+    .reduce((total, line) => total + line.quantity, 0);
+}
+
+/** The articles asked beyond their units left, over every line: the cart cannot be validated */
+export function unavailableArticleIds(
+  cart: Cart,
+  availableStock: (article: Article) => number,
+): Set<string> {
+  return new Set(
+    cart.lines
+      .filter(
+        ({ article }) => quantityOf(cart, article.id) > availableStock(article),
+      )
+      .map(({ article }) => article.id),
+  );
+}

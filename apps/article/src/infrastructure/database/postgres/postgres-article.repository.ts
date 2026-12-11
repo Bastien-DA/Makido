@@ -74,7 +74,14 @@ export class PostgresArticleRepository extends ArticleRepository {
   }: NewReservation): Promise<void> {
     await this.articles.manager.transaction(async (manager) => {
       const reservation = await lockReservation(manager, commandKey, expiresAt);
-      // Already held or paid: a retry of the same command holds nothing more
+      // Already held: a retry holds nothing more, as long as its new payment page
+      if (reservation.status === 'RESERVED') {
+        await manager.update(
+          StockReservationEntity,
+          { commandKey },
+          { expiresAt },
+        );
+      }
       if (reservation.status !== 'RELEASED') return;
 
       for (const [id, quantity] of quantities) {
@@ -92,13 +99,13 @@ export class PostgresArticleRepository extends ArticleRepository {
     });
   }
 
-  async release(commandKey: string): Promise<void> {
-    await this.articles.manager.transaction(async (manager) => {
+  async release(commandKey: string): Promise<string[]> {
+    return this.articles.manager.transaction(async (manager) => {
       const reservation = await manager.findOne(StockReservationEntity, {
         lock: { mode: 'pessimistic_write' },
         where: { commandKey },
       });
-      if (reservation?.status !== 'RESERVED') return;
+      if (reservation?.status !== 'RESERVED') return [];
 
       for (const [id, quantity] of Object.entries(reservation.items)) {
         await manager.decrement(ArticleEntity, { id }, 'reserved', quantity);
@@ -108,11 +115,13 @@ export class PostgresArticleRepository extends ArticleRepository {
         { commandKey },
         { status: 'RELEASED' },
       );
+
+      return Object.keys(reservation.items);
     });
   }
 
-  async confirm(commandKey: string): Promise<void> {
-    await this.articles.manager.transaction(async (manager) => {
+  async confirm(commandKey: string): Promise<string[]> {
+    return this.articles.manager.transaction(async (manager) => {
       const reservation = await manager.findOne(StockReservationEntity, {
         lock: { mode: 'pessimistic_write' },
         where: { commandKey },
@@ -121,7 +130,7 @@ export class PostgresArticleRepository extends ArticleRepository {
       if (reservation.status === 'RELEASED') {
         throw new ReservationExpiredError(commandKey);
       }
-      if (reservation.status === 'CONFIRMED') return;
+      if (reservation.status === 'CONFIRMED') return [];
 
       // Paid: the held units leave the shelf for real
       for (const [id, quantity] of Object.entries(reservation.items)) {
@@ -141,6 +150,8 @@ export class PostgresArticleRepository extends ArticleRepository {
         { commandKey },
         { status: 'CONFIRMED' },
       );
+
+      return Object.keys(reservation.items);
     });
   }
 

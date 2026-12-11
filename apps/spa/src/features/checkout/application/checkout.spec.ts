@@ -41,7 +41,7 @@ function setup() {
       return `key-${ids}`;
     },
     commands: { create, subscribe: vi.fn() },
-    payments: { create: pay },
+    payments: { cancel: vi.fn(), create: pay },
     session,
   });
 

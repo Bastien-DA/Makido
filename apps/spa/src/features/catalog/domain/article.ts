@@ -33,6 +33,14 @@ export interface Article {
   allergens: string[];
   customizations: CustomizationGroup[];
   createdAt: string;
+  /** Units left when the catalogue was read: 0 means unavailable */
+  availableStock: number;
+}
+
+/** Sent live by the gateway when the units left of an article change */
+export interface ArticleAvailability {
+  articleId: string;
+  availableStock: number;
 }
 
 export function isCustomizable(article: Article): boolean {

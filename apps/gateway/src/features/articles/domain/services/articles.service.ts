@@ -1,5 +1,6 @@
 import {
   Article,
+  type ArticleAvailability,
   ARTICLE_SERVICE,
   type ArticleServiceClient,
   type GetArticlesRequest,
@@ -7,11 +8,12 @@ import {
 } from '@makido/contracts';
 import { Inject, Injectable, OnModuleInit } from '@nestjs/common';
 import type { ClientGrpc } from '@nestjs/microservices';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Observable, Subject } from 'rxjs';
 
 @Injectable()
 export class ArticlesService implements OnModuleInit {
   private grpcArticleService!: ArticleServiceClient;
+  private readonly availability$ = new Subject<ArticleAvailability>();
 
   constructor(
     @Inject('ARTICLE_SERVICE') private readonly grpcClient: ClientGrpc,
@@ -24,6 +26,14 @@ export class ArticlesService implements OnModuleInit {
 
   getArticles(request: GetArticlesRequest): Promise<GetArticlesResponse> {
     return firstValueFrom(this.grpcArticleService.getArticles(request));
+  }
+
+  getAvailability(): Observable<ArticleAvailability> {
+    return this.availability$.asObservable();
+  }
+
+  availabilityChanged(availability: ArticleAvailability): void {
+    this.availability$.next(availability);
   }
 
   getArticleById(id: string): Promise<Article> {

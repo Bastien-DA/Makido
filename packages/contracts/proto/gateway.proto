@@ -8,7 +8,23 @@ service GatewayService {
   rpc CommandPaid (CommandPaidRequest) returns (CommandPaidResponse);
   // Sent by the command service once the customer ticket is stored
   rpc TicketAvailable (TicketAvailableRequest) returns (TicketAvailableResponse);
+  // Sent by the article service when the units left of articles change
+  // (reservation, release, payment, stock update, removal): the kiosks grey
+  // out what they can no longer sell
+  rpc ArticleAvailabilityChanged (ArticleAvailabilityChangedRequest) returns (ArticleAvailabilityChangedResponse);
 }
+
+message ArticleAvailability {
+  string article_id = 1;
+  // stock - reserved: 0 means unavailable
+  uint32 available_stock = 2;
+}
+
+message ArticleAvailabilityChangedRequest {
+  repeated ArticleAvailability articles = 1;
+}
+
+message ArticleAvailabilityChangedResponse {}
 
 message PaymentReceiptReadyRequest {
   string payment_id = 1;

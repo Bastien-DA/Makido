@@ -20,17 +20,18 @@ export abstract class ArticleRepository {
   abstract remove(id: string): Promise<void>;
 
   /**
-   * Takes the stock and records the reservation, in one transaction. Does
-   * nothing when the key already holds stock. Throws ArticleNotFoundError or
+   * Takes the stock and records the reservation, in one transaction. When the
+   * key already holds stock, only pushes back its expiry (a new payment page
+   * was opened); does nothing once paid. Throws ArticleNotFoundError or
    * OutOfStockError, nothing taken then
    */
   abstract reserve(reservation: NewReservation): Promise<void>;
 
-  /** Gives a held reservation back. Does nothing otherwise */
-  abstract release(commandKey: string): Promise<void>;
+  /** Gives a held reservation back. Does nothing otherwise. Returns the ids of the articles given back */
+  abstract release(commandKey: string): Promise<string[]>;
 
-  /** Throws ReservationNotFoundError or ReservationExpiredError */
-  abstract confirm(commandKey: string): Promise<void>;
+  /** Throws ReservationNotFoundError or ReservationExpiredError. Returns the ids of the articles taken */
+  abstract confirm(commandKey: string): Promise<string[]>;
 
   /** The keys of the reservations still held after their expiry */
   abstract findExpired(now: Date): Promise<string[]>;

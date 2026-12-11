@@ -1,4 +1,4 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Post } from '@nestjs/common';
 
 import { PaymentsService } from '../domain/services/payments.service.js';
 
@@ -26,5 +26,16 @@ export class PaymentsController {
     });
 
     return { redirectUrl };
+  }
+
+  /** The customer came back from the provider page without paying */
+  @HttpCode(200)
+  @Post('cancel')
+  async cancel(
+    @Body() body: { commandId: string },
+  ): Promise<Record<string, never>> {
+    await this.paymentsService.cancel(String(body.commandId ?? ''));
+
+    return {};
   }
 }
