@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { CreateTicketRequest } from '@makido/contracts';
 
 import type { TicketDocumentJob } from './ticket-document-job.js';
 import type { Order, PaymentReceipt, Ticket } from './ticket.js';
@@ -209,45 +210,32 @@ function paymentReceiptKey(paymentId: string): string {
   return `payment-${paymentId}.pdf`;
 }
 
-function validate(request: unknown): Order {
-  if (!isRecord(request)) {
-    throw new InvalidTicketError('ticket request is required');
-  }
-
+function validate(request: CreateTicketRequest): Order {
   const { reference, createdAtUtc, shortReference, items, commandId } =
     request;
-  const cleanCommandId =
-    typeof commandId === 'string' ? commandId.trim() : '';
-  // Also the object key in S3: nothing that could act as a path
-  if (!/^[\w-]+$/.test(cleanCommandId)) {
-    throw new InvalidTicketError(
-      'commandId is required and may only contain letters, digits, _ and -',
-    );
-  }
+  const cleanCommandId = commandId.trim();
+  const cleanReference = reference.trim();
+  const cleanShortReference = shortReference.trim();
 
-  if (typeof reference !== 'string' || reference.trim().length === 0) {
+  if (cleanCommandId.length === 0) {
+    throw new InvalidTicketError('commandId is required');
+  }
+  if (cleanReference.length === 0) {
     throw new InvalidTicketError('reference is required');
   }
-  if (
-    typeof shortReference !== 'string' ||
-    shortReference.trim().length === 0
-  ) {
+  if (cleanShortReference.length === 0) {
     throw new InvalidTicketError('shortReference is required');
   }
   if (!isValidUtcTimestamp(createdAtUtc)) {
     throw new InvalidTicketError('createdAtUtc must be a valid UTC timestamp');
   }
-  if (!Array.isArray(items) || items.length === 0) {
+  if (items.length === 0) {
     throw new InvalidTicketError('items are required');
   }
 
   const cleanItems = items.map((item) => {
-    if (!isRecord(item)) {
-      throw new InvalidTicketError('item is invalid');
-    }
-
     const { name, quantity, unitPrice, customizations } = item;
-    const cleanName = typeof name === 'string' ? name.trim() : '';
+    const cleanName = name.trim();
     if (!cleanName) throw new InvalidTicketError('item name is required');
     if (!isPositiveUint32(quantity)) {
       throw new InvalidTicketError('quantity must be a positive uint32');
@@ -257,29 +245,19 @@ function validate(request: unknown): Order {
         'unitPrice must be a non-negative int32 number of cents',
       );
     }
-    if (!Array.isArray(customizations)) {
-      throw new InvalidTicketError('customizations must be an array');
-    }
-
     return {
       name: cleanName,
       quantity,
       unitPrice,
       customizations: customizations.map((customization) => {
-        if (!isRecord(customization)) {
-          throw new InvalidTicketError('customization is invalid');
-        }
-
         const {
           groupName,
           optionName,
           quantity: customizationQuantity,
           includedQuantity,
         } = customization;
-        const cleanGroupName =
-          typeof groupName === 'string' ? groupName.trim() : '';
-        const cleanOptionName =
-          typeof optionName === 'string' ? optionName.trim() : '';
+        const cleanGroupName = groupName.trim();
+        const cleanOptionName = optionName.trim();
         if (!cleanGroupName || !cleanOptionName) {
           throw new InvalidTicketError(
             'customization groupName and optionName are required',
@@ -301,9 +279,9 @@ function validate(request: unknown): Order {
   });
 
   return {
-    reference: reference.trim(),
+    reference: cleanReference,
     createdAtUtc,
-    shortReference: shortReference.trim(),
+    shortReference: cleanShortReference,
     items: cleanItems,
     commandId: cleanCommandId,
   };

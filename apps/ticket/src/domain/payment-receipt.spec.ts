@@ -146,17 +146,17 @@ await test('accepts document jobs without rendering them synchronously', async (
         customizations: [],
       },
     ],
-    commandId: 'order-identifier',
+    commandId: '123e4567-e89b-42d3-a456-426614174000',
   };
   const ticketResponse = await service.enqueueTicket(ticketRequest);
 
   assert.deepEqual(ticketResponse, {
     accepted: true,
-    jobId: 'ticket-order-identifier',
+    jobId: 'ticket-123e4567-e89b-42d3-a456-426614174000',
   });
   assert.equal(rendered, false);
   assert.deepEqual(queue.jobs[1], {
-    jobId: 'ticket-order-identifier',
+    jobId: 'ticket-123e4567-e89b-42d3-a456-426614174000',
     data: { kind: 'order-ticket', request: ticketRequest },
   });
 });
