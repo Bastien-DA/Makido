@@ -4,11 +4,15 @@ package gateway;
 
 service GatewayService {
   rpc PaymentReceiptReady (PaymentReceiptReadyRequest) returns (PaymentReceiptReadyResponse);
+  // Sent by the command service once the command is paid: the kitchen can cook it
+  rpc CommandPaid (CommandPaidRequest) returns (CommandPaidResponse);
+  // Sent by the command service once the customer ticket is stored
+  rpc TicketAvailable (TicketAvailableRequest) returns (TicketAvailableResponse);
 }
 
 message PaymentReceiptReadyRequest {
   string payment_id = 1;
-  string order_id = 2;
+  string command_id = 2;
   string receipt_url = 3;
   int32 amount = 4;
   string currency = 5;
@@ -16,3 +20,31 @@ message PaymentReceiptReadyRequest {
 }
 
 message PaymentReceiptReadyResponse {}
+
+message KitchenCustomization {
+  string option_name = 1;
+  uint32 quantity = 2;
+}
+
+message KitchenLine {
+  string name = 1;
+  uint32 quantity = 2;
+  repeated string ingredients = 3;
+  repeated KitchenCustomization customizations = 4;
+}
+
+message CommandPaidRequest {
+  string reference = 1;
+  string short_reference = 2;
+  string created_at = 3;
+  repeated KitchenLine items = 4;
+}
+
+message CommandPaidResponse {}
+
+message TicketAvailableRequest {
+  string reference = 1;
+  string ticket_url = 2;
+}
+
+message TicketAvailableResponse {}

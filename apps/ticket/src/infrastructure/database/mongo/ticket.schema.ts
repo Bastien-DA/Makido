@@ -5,9 +5,9 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 export class MongoTicket {
   createdAt!: Date;
 
-  // One ticket per order
+  // One ticket per command
   @Prop({ required: true, type: String, unique: true })
-  orderId!: string;
+  commandId!: string;
 
   @Prop({ required: true, type: String })
   s3Key!: string;

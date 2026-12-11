@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { config } from './config.js';
 import { CommandService } from './domain/command.service.js';
 import { ArticleCatalog } from './domain/ports/article-catalog.js';
+import { CommandNotifier } from './domain/ports/command-notifier.js';
 import { CommandRepository } from './domain/ports/command.repository.js';
 import { TicketSender } from './domain/ports/ticket-sender.js';
 import { GrpcArticleCatalog } from './infrastructure/catalog/grpc/grpc-article.catalog.js';
@@ -12,16 +13,16 @@ import { CommandCounterEntity } from './infrastructure/database/postgres/command
 import { CommandEntity } from './infrastructure/database/postgres/command.entity.js';
 import { InitialCommands1760000000000 } from './infrastructure/database/postgres/migrations/1760000000000-initial-commands.js';
 import { PostgresCommandRepository } from './infrastructure/database/postgres/postgres-command.repository.js';
+import { GrpcCommandNotifier } from './infrastructure/gateway/grpc/grpc-command.notifier.js';
 import { grpcClients } from './infrastructure/grpc/grpc-clients.js';
 import { GrpcTicketSender } from './infrastructure/ticket/grpc/grpc-ticket.sender.js';
 import { CommandController } from './presentation/grpc/command.controller.js';
-import { PaymentWebhookController } from './presentation/http/payment-webhook.controller.js';
 
 // The only place that picks the implementations: to change database,
 // catalogue or ticket service, change its line here. The domain only knows
 // the ports
 @Module({
-  controllers: [CommandController, PaymentWebhookController],
+  controllers: [CommandController],
   imports: [
     TypeOrmModule.forRoot({
       ...config.database,
@@ -39,6 +40,7 @@ import { PaymentWebhookController } from './presentation/http/payment-webhook.co
     { provide: ArticleCatalog, useClass: GrpcArticleCatalog },
     { provide: CommandRepository, useClass: PostgresCommandRepository },
     { provide: TicketSender, useClass: GrpcTicketSender },
+    { provide: CommandNotifier, useClass: GrpcCommandNotifier },
   ],
 })
 export class AppModule {}

@@ -18,6 +18,7 @@ const icons = {
   dessert: (
     <path d="M2 17c0-5 2.5-8 6.5-8s6.5 3 6.5 8H2Zm9-7.5C12 7 14 6 16 6c4 0 6 3.500 6 8 0 2-1 3-3 3h-4" />
   ),
+  download: <path d="M12 3v12m-5-5 5 5 5-5M4 21h16" />,
   drink: <path d="M5 8h14l-2 13H7L5 8Zm7 0 1.500-6H17M6 13h12" />,
   home: <path d="m3 11 9-8 9 8M5 9.500V21h5v-6h4v6h5V9.500" />,
   menu: (

@@ -10,9 +10,9 @@
   },
   "scripts": {
     "secret": "node scripts/generate-secret.ts",
-    "infra": "docker compose up -d",
+    "infra": "docker compose -f docker-compose.dev.yaml up -d",
     "build": "pnpm -r build",
-    "dev": "pnpm --filter \"./packages/**\" build && pnpm -r --parallel dev",
+    "dev": "pnpm --filter \"./packages/**\" build && pnpm -r --parallel run \"/^dev(:worker)?$/\"",
     "lint": "pnpm -r lint && eslint scripts",
     "typecheck": "pnpm -r typecheck && tsc -p scripts --noEmit",
     "format": "prettier --write .",

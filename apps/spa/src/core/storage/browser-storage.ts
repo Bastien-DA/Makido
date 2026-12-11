@@ -1,6 +1,6 @@
 /**
  * Keeps a value for the life of the tab: the customer leaves the SPA for the
- * Stripe page and has to find their order when they come back.
+ * Stripe page and has to find their command when they come back.
  */
 export interface BrowserStorage<T> {
   clear(): void;

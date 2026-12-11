@@ -12,7 +12,7 @@ import tseslint from 'typescript-eslint';
  * rules only: formatting belongs to Prettier.
  */
 export default defineConfig(
-  { ignores: ['**/dist/**', '**/coverage/**'] },
+  { ignores: ['**/dist/**', '**/dist-worker/**', '**/coverage/**'] },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,

@@ -8,21 +8,29 @@ import { rpcError } from '@makido/contracts/grpc';
 import { Controller, Logger } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 
+import { CommandService } from '../../command/domain/services/command.service.js';
+
 @Controller()
 export class PaymentReceiptController {
   private readonly logger = new Logger(PaymentReceiptController.name);
+
+  constructor(private readonly commandService: CommandService) {}
 
   @GrpcMethod(GATEWAY_SERVICE, 'PaymentReceiptReady')
   paymentReceiptReady(
     request: PaymentReceiptReadyRequest,
   ): PaymentReceiptReadyResponse {
     if (!isValidRequest(request)) {
-      throw rpcError(status.INVALID_ARGUMENT, 'Reçu de paiement invalide.');
+      throw rpcError(status.INVALID_ARGUMENT, 'Invalid payment receipt.');
     }
 
     this.logger.log(
-      `Reçu de paiement reçu pour ${request.paymentId} (commande ${request.orderId})`,
+      `Payment receipt ready for ${request.paymentId} (command ${request.commandId})`,
     );
+    this.commandService.recordCommandEvent(request.commandId, {
+      type: 'receipt',
+      data: { receiptUrl: request.receiptUrl },
+    });
 
     return {};
   }
@@ -32,7 +40,7 @@ function isValidRequest(value: unknown): value is PaymentReceiptReadyRequest {
   if (!isRecord(value)) return false;
   const request = value;
   if (!isValidPaymentId(request.paymentId)) return false;
-  if (!isNonEmptyString(request.orderId)) return false;
+  if (!isNonEmptyString(request.commandId)) return false;
   if (!isPositiveInt32(request.amount)) return false;
   if (!isCurrencyCode(request.currency)) return false;
   if (!isUtcTimestamp(request.paidAt)) return false;

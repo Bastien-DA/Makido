@@ -23,10 +23,10 @@ import {
 export class TicketDocumentController {
   constructor(private readonly service: TicketService) {}
 
-  @Get(':orderId')
+  @Get(':commandId')
   @Header('Cache-Control', 'private, no-store')
   async getTicketDocument(
-    @Param('orderId') orderId: string,
+    @Param('commandId') commandId: string,
     @Query('token') token?: string,
   ): Promise<StreamableFile> {
     if (typeof token !== 'string' || token.length > 128) {
@@ -34,10 +34,10 @@ export class TicketDocumentController {
     }
 
     try {
-      const pdf = await this.service.readTicketDocument(orderId, token);
+      const pdf = await this.service.readTicketDocument(commandId, token);
 
       return new StreamableFile(pdf, {
-        disposition: `inline; filename="ticket-${orderId}.pdf"`,
+        disposition: `attachment; filename="ticket-${commandId}.pdf"`,
         type: 'application/pdf',
       });
     } catch (error) {
@@ -48,7 +48,7 @@ export class TicketDocumentController {
         throw new NotFoundException('Ticket document is not ready');
       }
       if (error instanceof InvalidTicketError) {
-        throw new BadRequestException('Invalid order id');
+        throw new BadRequestException('Invalid command id');
       }
       throw error;
     }

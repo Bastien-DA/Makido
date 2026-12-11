@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { buffer } from 'node:stream/consumers';
 import PDFDocument from 'pdfkit';
 
-import type { Order, PaymentReceipt } from '../../../domain/ticket.js';
+import type { Command, PaymentReceipt } from '../../../domain/ticket.js';
 
 import { TicketRenderer } from '../../../domain/ports/ticket.renderer.js';
 
@@ -16,8 +16,8 @@ const PRICE_WIDTH = 60;
 // Fixed receipt layout; legal details such as VAT and address are not included.
 @Injectable()
 export class PdfkitTicketRenderer extends TicketRenderer {
-  render(order: Order): Promise<Buffer> {
-    const lineCount = order.items.reduce(
+  render(command: Command): Promise<Buffer> {
+    const lineCount = command.items.reduce(
       (count, item) => count + 1 + item.customizations.length,
       0,
     );
@@ -29,15 +29,15 @@ export class PdfkitTicketRenderer extends TicketRenderer {
     doc
       .font('Helvetica')
       .fontSize(9)
-      .text(`Commande ${order.shortReference}`, { align: 'center' })
-      .text(`Référence ${order.reference}`, { align: 'center' })
-      .text(new Date(order.createdAtUtc).toLocaleString('fr-FR'), {
+      .text(`Commande ${command.shortReference}`, { align: 'center' })
+      .text(`Référence ${command.reference}`, { align: 'center' })
+      .text(new Date(command.createdAtUtc).toLocaleString('fr-FR'), {
         align: 'center',
       })
       .moveDown();
 
     let total = 0;
-    for (const { name, quantity, unitPrice, customizations } of order.items) {
+    for (const { name, quantity, unitPrice, customizations } of command.items) {
       total += quantity * unitPrice;
       doc.font('Helvetica').fontSize(9);
       row(doc, `${quantity} x ${name}`, euros(quantity * unitPrice));
@@ -73,7 +73,7 @@ export class PdfkitTicketRenderer extends TicketRenderer {
       .font('Helvetica')
       .fontSize(9)
       .text('Reçu de paiement', { align: 'center' })
-      .text(`Commande ${receipt.orderId}`, { align: 'center' })
+      .text(`Commande ${receipt.commandId}`, { align: 'center' })
       .text(date, { align: 'center' })
       .moveDown();
     doc.font('Helvetica-Bold').fontSize(10);

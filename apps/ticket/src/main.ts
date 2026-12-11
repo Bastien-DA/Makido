@@ -4,9 +4,10 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { config } from './config.js';
 
-// gRPC only, no HTTP server
+// gRPC for the services, HTTP for the ticket and receipt links
+const app = await NestFactory.create(AppModule);
 const grpcConfig = grpcOptions('ticket', config.grpcUrl);
-const app = await NestFactory.createMicroservice(AppModule, {
+app.connectMicroservice({
   ...grpcConfig,
   options: {
     ...grpcConfig.options,
@@ -15,4 +16,5 @@ const app = await NestFactory.createMicroservice(AppModule, {
 });
 app.enableShutdownHooks();
 
-await app.listen();
+await app.startAllMicroservices();
+await app.listen(config.httpPort);

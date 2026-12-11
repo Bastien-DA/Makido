@@ -1,6 +1,6 @@
 import type { HttpClient } from '@/core/http/http-client';
 
-import type { Order } from '../../domain/order';
+import type { Command } from '../../domain/command';
 import type { PaymentIntent, PaymentMethod } from '../../domain/payment';
 import type { PaymentRepository } from '../../domain/payment-repository';
 
@@ -17,14 +17,17 @@ export class HttpPaymentRepository implements PaymentRepository {
     this.http = http;
   }
 
-  async create(order: Order, method: PaymentMethod): Promise<PaymentIntent> {
+  async create(
+    command: Command,
+    method: PaymentMethod,
+  ): Promise<PaymentIntent> {
     const { redirectUrl } = await this.http.post<CreatePaymentDto>(
       '/payments',
       {
-        amount: order.totalCents,
+        amount: command.totalCents,
         currency: 'eur',
         method,
-        orderId: order.reference,
+        commandId: command.reference,
       },
     );
 

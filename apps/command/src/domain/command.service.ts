@@ -10,6 +10,7 @@ import {
   InvalidCommandError,
 } from './command.errors.js';
 import { ArticleCatalog } from './ports/article-catalog.js';
+import { CommandNotifier } from './ports/command-notifier.js';
 import { CommandRepository } from './ports/command.repository.js';
 import { TicketSender } from './ports/ticket-sender.js';
 
@@ -21,6 +22,7 @@ export class CommandService {
     private readonly commands: CommandRepository,
     private readonly catalog: ArticleCatalog,
     private readonly tickets: TicketSender,
+    private readonly notifier: CommandNotifier,
   ) {}
 
   async create(request: CommandRequest): Promise<Command> {
@@ -73,31 +75,54 @@ export class CommandService {
     }
   }
 
-  async confirmPayment(reference: string): Promise<void> {
+  /** Replayed by the payment service until it succeeds: every step runs once */
+  async confirmPayment(reference: string, amount: number): Promise<void> {
     const command = await this.commands.findByReference(
       validateReference(reference),
     );
-
-    await this.commands.markPaymentConfirmed(command.id);
-
-    const isConfirmed = await this.catalog.confirmStock(command.idempotencyKey);
-    if (!isConfirmed) {
-      this.logger.warn(
-        `Command ${command.id} paid without a stock reservation`,
+    if (String(amount) !== command.totalCents) {
+      throw new CatalogMismatchError(
+        `Command ${command.reference} costs ${command.totalCents} cents, ${String(amount)} were paid.`,
       );
     }
 
-    try {
-      await this.tickets.send(command);
-    } catch (error) {
-      // The payment stays confirmed: a new confirmation retries the ticket
-      this.logger.error(
-        `Command ${command.id} paid but its ticket failed: ${message(error)}`,
+    if (!command.paymentConfirmed) {
+      await this.commands.markPaymentConfirmed(command.id);
+
+      const isConfirmed = await this.catalog.confirmStock(
+        command.idempotencyKey,
       );
-      throw error;
+      if (!isConfirmed) {
+        this.logger.warn(
+          `Command ${command.id} paid without a stock reservation`,
+        );
+      }
     }
 
-    await this.commands.markTicketSent(command.id);
+    if (!command.ticketSent) {
+      try {
+        await this.tickets.send(command);
+      } catch (error) {
+        // The payment stays confirmed: a new confirmation retries the ticket
+        this.logger.error(
+          `Command ${command.id} paid but its ticket failed: ${message(error)}`,
+        );
+        throw error;
+      }
+
+      await this.commands.markTicketSent(command.id);
+    }
+
+    await this.notifier.commandPaid(command);
+  }
+
+  async ticketAvailable(commandId: string, ticketUrl: string): Promise<void> {
+    if (!isNonEmptyString(commandId) || !isNonEmptyString(ticketUrl)) {
+      throw new InvalidCommandError('Invalid ticket callback.');
+    }
+    const command = await this.commands.findById(commandId);
+
+    await this.notifier.ticketAvailable(command, ticketUrl);
   }
 }
 

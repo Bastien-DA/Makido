@@ -9,6 +9,9 @@ export abstract class CommandRepository {
   /** Throws CommandNotFoundError */
   abstract findByReference(reference: string): Promise<Command>;
 
+  /** Throws CommandNotFoundError */
+  abstract findById(id: string): Promise<Command>;
+
   abstract markPaymentConfirmed(id: string): Promise<void>;
 
   abstract markTicketSent(id: string): Promise<void>;

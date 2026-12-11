@@ -4,10 +4,6 @@ import { grpcMtlsEnabled } from '@makido/contracts/grpc';
 loadEnvFile();
 
 export const config = {
-  payment_webhook_urls: env('PAYMENT_WEBHOOK_URLS', '')
-    .split(',')
-    .map((url: string) => url.trim())
-    .filter(Boolean),
   checkout: {
     cancelUrl: env(
       'PAYMENT_CANCEL_URL',
@@ -25,8 +21,10 @@ export const config = {
     clientCaPath: process.env.GRPC_CLIENT_CA_PATH,
     enabled: grpcMtlsEnabled(),
     privateKeyPath: process.env.GRPC_PRIVATE_KEY_PATH,
+    serverCaPath: process.env.GRPC_SERVER_CA_PATH,
   },
-  gatewayGrpcUrl: env('GATEWAY_GRPC_URL', 'localhost:50055'),
+  commandGrpcUrl: env('COMMAND_GRPC_URL', 'localhost:50051'),
+  gatewayGrpcUrl: env('GATEWAY_GRPC_URL', 'localhost:50054'),
   ticketGrpcUrl: env('TICKET_GRPC_URL', 'localhost:50053'),
   gatewayGrpcServerCaPath: env('GATEWAY_GRPC_SERVER_CA_PATH', ''),
   paymentGrpcPrivateKeyPath: env('PAYMENT_GRPC_PRIVATE_KEY_PATH', ''),

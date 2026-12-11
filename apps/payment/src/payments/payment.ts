@@ -16,4 +16,4 @@ export interface Payment {
   updatedAt: Date;
 }
 
-export type NewPayment = Pick<Payment, 'amount' | 'currency' | 'commandId'>;
+export type NewPayment = Pick<Payment, 'amount' | 'commandId' | 'currency'>;

@@ -69,14 +69,14 @@ describe('kitchen commands', () => {
 
   it('puts the longest wait first', () => {
     const commands = [
-      command('late-order', { createdAt: at(5) }),
-      command('first-order', { createdAt: at(1) }),
+      command('late-command', { createdAt: at(5) }),
+      command('first-command', { createdAt: at(1) }),
       command('ready', { readyAt: at(2), status: 'READY' }),
     ];
 
     expect(
       commandsAtStep(commands, 'PREPARING').map((item) => item.reference),
-    ).toEqual(['first-order', 'late-order']);
+    ).toEqual(['first-command', 'late-command']);
   });
 
   it('gets more urgent with time', () => {

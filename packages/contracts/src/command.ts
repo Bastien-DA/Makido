@@ -12,11 +12,14 @@ export interface CreateCommandRequest {
 
 export interface CreateCommandResponse {
   shortReference: string;
+  reference: string;
 }
 
 export interface PaymentConfirmedRequest {
   reference: string;
   createdAtUtc: string;
+  amount: number;
+  paymentId: string;
 }
 
 export type PaymentConfirmedResponse = Record<string, never>;

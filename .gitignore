@@ -1,6 +1,7 @@
 node_modules/
 apps/command/certs/
 dist/
+dist-worker/
 .env
 *.log
 .DS_Store

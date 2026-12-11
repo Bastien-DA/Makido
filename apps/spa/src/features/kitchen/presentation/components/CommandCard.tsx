@@ -1,5 +1,5 @@
 import { formatDuration } from '@/core/utils/format-duration';
-import { formatOrderNumber } from '@/features/checkout/domain/order';
+import { formatCommandNumber } from '@/features/checkout/domain/command';
 import { Icon } from '@/shared/ui/Icon';
 
 import {
@@ -41,7 +41,7 @@ export function CommandCard({
   onAdvance,
 }: Readonly<CommandCardProps>) {
   const isPreparing = command.status === 'PREPARING';
-  const number = formatOrderNumber(command.reference);
+  const number = formatCommandNumber(command.reference);
   const elapsed = elapsedMs(stepStartedAt(command), now);
   const urgency = getUrgency(elapsed);
   const styles = urgencyStyles[urgency];

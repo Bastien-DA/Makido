@@ -50,12 +50,12 @@ export interface FinalizeRequest {
   totalCents: string;
 }
 
-export interface PendingOrder {
+export interface PendingCommand {
   cart: CartLine[];
   request: FinalizeRequest;
 }
 
-export const pendingOrderKey = 'makido.pending-order';
+export const pendingCommandKey = 'makido.pending-command';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -71,7 +71,7 @@ function isSelection(value: unknown): value is RequestedCustomization {
   );
 }
 
-function isPendingOrder(value: unknown): value is PendingOrder {
+function isPendingCommand(value: unknown): value is PendingCommand {
   if (
     !isRecord(value) ||
     !isRecord(value.request) ||
@@ -112,26 +112,26 @@ function isPendingOrder(value: unknown): value is PendingOrder {
   );
 }
 
-export function loadPendingOrder(): {
+export function loadPendingCommand(): {
   error: null | string;
-  order: null | PendingOrder;
+  command: null | PendingCommand;
 } {
   try {
-    const stored = sessionStorage.getItem(pendingOrderKey);
-    if (stored === null) return { error: null, order: null };
-    const order: unknown = JSON.parse(stored);
-    if (isPendingOrder(order)) return { error: null, order };
+    const stored = sessionStorage.getItem(pendingCommandKey);
+    if (stored === null) return { error: null, command: null };
+    const command: unknown = JSON.parse(stored);
+    if (isPendingCommand(command)) return { error: null, command };
   } catch {
     return {
       error:
         'Impossible de restaurer la commande en cours. Contactez un responsable.',
-      order: null,
+      command: null,
     };
   }
 
   return {
     error: 'La commande en cours est illisible. Contactez un responsable.',
-    order: null,
+    command: null,
   };
 }
 

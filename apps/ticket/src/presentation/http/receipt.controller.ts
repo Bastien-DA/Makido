@@ -33,7 +33,7 @@ export class ReceiptController {
       const pdf = await this.service.readPaymentReceipt(paymentId, token);
 
       return new StreamableFile(pdf, {
-        disposition: `inline; filename="receipt-${paymentId}.pdf"`,
+        disposition: `attachment; filename="receipt-${paymentId}.pdf"`,
         type: 'application/pdf',
       });
     } catch (error) {

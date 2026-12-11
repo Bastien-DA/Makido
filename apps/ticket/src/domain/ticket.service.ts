@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
 import type { CreateTicketRequest } from '@makido/contracts';
 
+import { Injectable } from '@nestjs/common';
+
 import type { TicketDocumentJob } from './ticket-document-job.js';
-import type { Order, PaymentReceipt, Ticket } from './ticket.js';
+import type { Command, PaymentReceipt, Ticket } from './ticket.js';
 
 import { TicketDocumentQueue } from './ports/ticket-document-queue.js';
 import { TicketRenderer } from './ports/ticket.renderer.js';
@@ -30,11 +31,11 @@ export class TicketService {
     private readonly renderer: TicketRenderer,
   ) {}
 
-  /** Repeated requests for an order reuse its stable queue job id. */
-  async enqueueTicket(request: Order): Promise<AcceptedTicketJob> {
-    const order = validate(request);
-    const jobId = `ticket-${order.commandId}`;
-    await this.enqueue({ kind: 'order-ticket', request: order }, jobId);
+  /** Repeated requests for an command reuse its stable queue job id. */
+  async enqueueTicket(request: Command): Promise<AcceptedTicketJob> {
+    const command = validate(request);
+    const jobId = `ticket-${command.commandId}`;
+    await this.enqueue({ kind: 'command-ticket', request: command }, jobId);
 
     return { accepted: true, jobId };
   }
@@ -47,11 +48,11 @@ export class TicketService {
     return { accepted: true, jobId };
   }
 
-  async processTicketDocument(request: Order): Promise<string> {
+  async processTicketDocument(request: Command): Promise<string> {
     const key = `${request.commandId}.pdf`;
     await this.storage.save(key, await this.renderer.render(request));
     await this.tickets.createOnce({
-      orderId: request.commandId,
+      commandId: request.commandId,
       s3Key: key,
     });
 
@@ -68,17 +69,17 @@ export class TicketService {
     return createReceiptUrl(request.paymentId);
   }
 
-  async readTicketDocument(orderId: string, token: string): Promise<Buffer> {
-    if (!/^[\w-]{1,200}$/.test(orderId)) {
-      throw new InvalidTicketError('orderId is invalid');
+  async readTicketDocument(commandId: string, token: string): Promise<Buffer> {
+    if (!/^[\w-]{1,200}$/.test(commandId)) {
+      throw new InvalidTicketError('commandId is invalid');
     }
-    if (!isValidTicketToken(orderId, token)) {
+    if (!isValidTicketToken(commandId, token)) {
       throw new InvalidReceiptTokenError();
     }
 
-    const ticket = await this.tickets.findByOrderId(orderId);
+    const ticket = await this.tickets.findByCommandId(commandId);
     if (!ticket) {
-      throw new TicketNotFoundError(`Ticket for order ${orderId} not found`);
+      throw new TicketNotFoundError(`Ticket for command ${commandId} not found`);
     }
 
     return this.storage.read(ticket.s3Key);
@@ -115,16 +116,16 @@ function validatePaymentReceipt(input: unknown): PaymentReceipt {
   if (!isRecord(input)) {
     throw new InvalidTicketError('payment receipt is required');
   }
-  const { paymentId, orderId, amount, currency, paidAt } = input;
+  const { paymentId, commandId, amount, currency, paidAt } = input;
   if (!isMongoObjectId(paymentId)) {
     throw new InvalidTicketError('paymentId must be a MongoDB object id');
   }
   if (
-    typeof orderId !== 'string' ||
-    orderId.trim().length === 0 ||
-    orderId.length > 200
+    typeof commandId !== 'string' ||
+    commandId.trim().length === 0 ||
+    commandId.length > 200
   ) {
-    throw new InvalidTicketError('orderId is invalid');
+    throw new InvalidTicketError('commandId is invalid');
   }
   if (!isPositiveInt32(amount)) {
     throw new InvalidTicketError('amount must be a positive int32 number');
@@ -138,7 +139,7 @@ function validatePaymentReceipt(input: unknown): PaymentReceipt {
 
   return {
     paymentId,
-    orderId: orderId.trim(),
+    commandId: commandId.trim(),
     amount,
     currency: currency.toLowerCase(),
     paidAt,
@@ -210,7 +211,7 @@ function paymentReceiptKey(paymentId: string): string {
   return `payment-${paymentId}.pdf`;
 }
 
-function validate(request: CreateTicketRequest): Order {
+function validate(request: CreateTicketRequest): Command {
   const { reference, createdAtUtc, shortReference, items, commandId } =
     request;
   const cleanCommandId = commandId.trim();
@@ -245,6 +246,7 @@ function validate(request: CreateTicketRequest): Order {
         'unitPrice must be a non-negative int32 number of cents',
       );
     }
+
     return {
       name: cleanName,
       quantity,

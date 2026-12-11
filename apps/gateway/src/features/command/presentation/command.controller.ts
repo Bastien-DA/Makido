@@ -1,12 +1,8 @@
-import type {
-  CreateCommandRequest,
-  CreateCommandResponse,
-} from '@makido/contracts';
+import type { CreateCommandResponse } from '@makido/contracts';
 import {
   Body,
   Controller,
   Get,
-  Logger,
   type MessageEvent,
   Param,
   Post,
@@ -17,12 +13,8 @@ import { interval, map, merge, Observable } from 'rxjs';
 import { CommandService } from '../domain/services/command.service.js';
 import {
   type KitchenCommandDto,
-  toKitchenCommand,
   toKitchenCommandDto,
 } from './dto/kitchen-command.dto.js';
-import { GrpcMethod } from '@nestjs/microservices';
-import { Interval } from '@nestjs/schedule';
-import { randomInt } from 'node:crypto';
 import { CreateCommandDto } from './dto/create-command.dto.js';
 import { toFinalizeCommandRequest } from './mappers/create-command.mapper.js';
 
@@ -30,8 +22,6 @@ const SSE_KEEP_ALIVE_MS = 25_000;
 
 @Controller('command')
 export class CommandController {
-  private readonly logger = new Logger(CommandController.name);
-
   constructor(private readonly commandService: CommandService) {}
 
   @Get('kitchen')
@@ -60,17 +50,6 @@ export class CommandController {
     return toKitchenCommandDto(
       this.commandService.markKitchenCommandCollected(reference),
     );
-  }
-
-  @GrpcMethod('CommandService', 'ReadyToCook')
-  readyToCook(_data: CreateCommandRequest) {
-    return this.commandService.readyToCook(this.createKitchenCommand());
-  }
-
-  @Interval(30_000)
-  triggerReadyToCookEveryMinute() {
-    this.logger.debug('Test SSE : déclenchement automatique de readyToCook');
-    this.commandService.readyToCook(this.createKitchenCommand());
   }
 
   /// Expose new command for kitchen
@@ -105,19 +84,5 @@ export class CommandController {
     );
 
     return merge(commands, keepAlive);
-  }
-
-  private createKitchenCommand() {
-    const dto: KitchenCommandDto = {
-      reference: 'CMD-' + randomInt(1000).toString(),
-      status: 'PREPARING',
-      serviceMode: null,
-      items: [],
-      createdAt: new Date().toISOString(),
-      readyAt: null,
-      collectedAt: null,
-    };
-
-    return toKitchenCommand(dto);
   }
 }

@@ -15,6 +15,7 @@ import {
 } from './command.errors.js';
 import { CommandService } from './command.service.js';
 import { ArticleCatalog } from './ports/article-catalog.js';
+import { CommandNotifier } from './ports/command-notifier.js';
 import { CommandRepository } from './ports/command.repository.js';
 import { TicketSender } from './ports/ticket-sender.js';
 
@@ -62,6 +63,14 @@ class InMemoryCommandRepository extends CommandRepository {
     return command
       ? Promise.resolve(command)
       : Promise.reject(new CommandNotFoundError(reference));
+  }
+
+  findById(id: string): Promise<Command> {
+    const command = this.commands.find((candidate) => candidate.id === id);
+
+    return command
+      ? Promise.resolve(command)
+      : Promise.reject(new CommandNotFoundError(id));
   }
 
   markPaymentConfirmed(id: string): Promise<void> {
@@ -123,15 +132,23 @@ class FakeTicketSender extends TicketSender {
   readonly send = vi.fn(sent);
 }
 
+class FakeCommandNotifier extends CommandNotifier {
+  readonly commandPaid = vi.fn(sent);
+
+  readonly ticketAvailable = vi.fn(sent);
+}
+
 function setup() {
   const commands = new InMemoryCommandRepository();
   const catalog = new FakeCatalog();
   const tickets = new FakeTicketSender();
+  const notifier = new FakeCommandNotifier();
 
   return {
     catalog,
     commands,
-    service: new CommandService(commands, catalog, tickets),
+    notifier,
+    service: new CommandService(commands, catalog, tickets, notifier),
     tickets,
   };
 }
@@ -243,7 +260,7 @@ describe('CommandService.confirmPayment', () => {
     const { commands, service, tickets } = setup();
     const command = await service.create(request());
 
-    await service.confirmPayment(command.reference);
+    await service.confirmPayment(command.reference, 1500);
     expect(tickets.send).toHaveBeenCalledWith(
       expect.objectContaining({ id: command.id }),
     );
@@ -253,12 +270,43 @@ describe('CommandService.confirmPayment', () => {
     });
   });
 
+  it('tells the gateway the command is paid, once every step is done', async () => {
+    const { notifier, service } = setup();
+    const command = await service.create(request());
+
+    await service.confirmPayment(command.reference, 1500);
+    expect(notifier.commandPaid).toHaveBeenCalledWith(
+      expect.objectContaining({ reference: command.reference }),
+    );
+  });
+
+  it('runs each step once when the confirmation is replayed', async () => {
+    const { catalog, notifier, service, tickets } = setup();
+    const command = await service.create(request());
+
+    await service.confirmPayment(command.reference, 1500);
+    await service.confirmPayment(command.reference, 1500);
+    expect(catalog.confirmStock).toHaveBeenCalledTimes(1);
+    expect(tickets.send).toHaveBeenCalledTimes(1);
+    expect(notifier.commandPaid).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses a payment of another amount than the command total', async () => {
+    const { commands, service } = setup();
+    const command = await service.create(request());
+
+    await expect(service.confirmPayment(command.reference, 1)).rejects.toThrow(
+      CatalogMismatchError,
+    );
+    expect(commands.commands[0]).toMatchObject({ paymentConfirmed: false });
+  });
+
   it('confirms the stock reservation, and serves a paid command even without one', async () => {
     const { catalog, service, tickets } = setup();
     const command = await service.create(request());
     catalog.confirmStock.mockResolvedValueOnce(false);
 
-    await service.confirmPayment(command.reference);
+    await service.confirmPayment(command.reference, 1500);
     expect(catalog.confirmStock).toHaveBeenCalledWith('key-1');
     expect(tickets.send).toHaveBeenCalledTimes(1);
   });
@@ -268,9 +316,9 @@ describe('CommandService.confirmPayment', () => {
     const command = await service.create(request());
     tickets.send.mockRejectedValueOnce(new Error('ticket down'));
 
-    await expect(service.confirmPayment(command.reference)).rejects.toThrow(
-      'ticket down',
-    );
+    await expect(
+      service.confirmPayment(command.reference, 1500),
+    ).rejects.toThrow('ticket down');
     expect(commands.commands[0]).toMatchObject({
       paymentConfirmed: true,
       ticketSent: false,
@@ -281,9 +329,28 @@ describe('CommandService.confirmPayment', () => {
     const { service } = setup();
 
     await expect(
-      service.confirmPayment('2026-01-15-000000042'),
+      service.confirmPayment('2026-01-15-000000042', 1500),
     ).rejects.toThrow(CommandNotFoundError);
-    await expect(service.confirmPayment('42')).rejects.toThrow(
+    await expect(service.confirmPayment('42', 1500)).rejects.toThrow(
+      InvalidCommandError,
+    );
+  });
+});
+
+describe('CommandService.ticketAvailable', () => {
+  it('forwards the ticket of a known command to the gateway', async () => {
+    const { notifier, service } = setup();
+    const command = await service.create(request());
+
+    await service.ticketAvailable(command.id, 'http://localhost/ticket.pdf');
+    expect(notifier.ticketAvailable).toHaveBeenCalledWith(
+      expect.objectContaining({ id: command.id }),
+      'http://localhost/ticket.pdf',
+    );
+    await expect(
+      service.ticketAvailable('unknown', 'http://localhost/ticket.pdf'),
+    ).rejects.toThrow(CommandNotFoundError);
+    await expect(service.ticketAvailable(command.id, '')).rejects.toThrow(
       InvalidCommandError,
     );
   });

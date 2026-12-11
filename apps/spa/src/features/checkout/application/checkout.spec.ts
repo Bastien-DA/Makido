@@ -5,12 +5,12 @@ import type { BrowserStorage } from '@/core/storage/browser-storage';
 import { addToCart, type Cart, EMPTY_CART } from '@/features/cart/domain/cart';
 import { mockArticles } from '@/features/catalog/infrastructure/mock/articles.mock';
 
-import type { OrderDraft } from '../domain/order';
+import type { CommandDraft } from '../domain/command';
 
-import { type Command, createCheckout } from './checkout';
+import { type CheckoutSession, createCheckout } from './checkout';
 
-function memoryStore(): BrowserStorage<Command> {
-  let value: Command | null = null;
+function memoryStore(): BrowserStorage<CheckoutSession> {
+  let value: CheckoutSession | null = null;
 
   return {
     clear: () => {
@@ -25,23 +25,27 @@ function memoryStore(): BrowserStorage<Command> {
 
 function setup() {
   let ids = 0;
-  const create = vi.fn((draft: OrderDraft) =>
-    Promise.resolve({ reference: '000000042', totalCents: draft.totalCents }),
+  const create = vi.fn((draft: CommandDraft) =>
+    Promise.resolve({
+      reference: '2026-01-15-000000042',
+      shortReference: '000000042',
+      totalCents: draft.totalCents,
+    }),
   );
   const pay = vi.fn(() => Promise.resolve({ redirectUrl: null }));
-  const command = memoryStore();
+  const session = memoryStore();
   const checkout = createCheckout({
-    generateOrderKey: () => {
+    generateCommandKey: () => {
       ids += 1;
 
       return `key-${ids}`;
     },
-    orders: { create, subscribe: vi.fn() },
+    commands: { create, subscribe: vi.fn() },
     payments: { create: pay },
-    command,
+    session,
   });
 
-  return { checkout, create, pay, command };
+  return { checkout, create, pay, session };
 }
 
 const cart: Cart = {
@@ -50,19 +54,23 @@ const cart: Cart = {
 };
 
 describe('checkout', () => {
-  it('creates the order, then its payment', async () => {
-    const { checkout, create, pay, command } = setup();
+  it('creates the command, then its payment', async () => {
+    const { checkout, create, pay, session } = setup();
     await checkout(cart, 'CARD');
 
-    const order = { reference: '000000042', totalCents: 1390 };
+    const command = {
+      reference: '2026-01-15-000000042',
+      shortReference: '000000042',
+      totalCents: 1390,
+    };
     expect(create).toHaveBeenCalledWith({
       idempotencyKey: 'key-1',
       items: [{ articleId: 'sakura-burger', customizations: [], quantity: 1 }],
       serviceMode: 'EAT_IN',
       totalCents: 1390,
     });
-    expect(pay).toHaveBeenCalledWith(order, 'CARD');
-    expect(command.load()?.order).toEqual(order);
+    expect(pay).toHaveBeenCalledWith(command, 'CARD');
+    expect(session.load()?.command).toEqual(command);
   });
 
   it('keeps the key on a retry and changes it with the cart', async () => {

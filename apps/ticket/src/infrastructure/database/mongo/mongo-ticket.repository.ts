@@ -19,11 +19,11 @@ export class MongoTicketRepository extends TicketRepository {
   }
 
   async createOnce(data: NewTicket): Promise<Ticket> {
-    // Upsert on the unique orderId: inserts only when the order has no ticket
+    // Upsert on the unique commandId: inserts only when the command has no ticket
     return toTicket(
       await this.tickets
         .findOneAndUpdate(
-          { orderId: data.orderId },
+          { commandId: data.commandId },
           { $setOnInsert: data },
           { returnDocument: 'after', upsert: true },
         )
@@ -37,8 +37,10 @@ export class MongoTicketRepository extends TicketRepository {
     return toTicketOrUndefined(await this.tickets.findById(id).exec());
   }
 
-  async findByOrderId(orderId: string): Promise<Ticket | undefined> {
-    return toTicketOrUndefined(await this.tickets.findOne({ orderId }).exec());
+  async findByCommandId(commandId: string): Promise<Ticket | undefined> {
+    return toTicketOrUndefined(
+      await this.tickets.findOne({ commandId }).exec(),
+    );
   }
 }
 
@@ -47,7 +49,7 @@ function toTicket(document: TicketDocument): Ticket {
   return {
     createdAt: document.createdAt,
     id: document._id.toString(),
-    orderId: document.orderId,
+    commandId: document.commandId,
     s3Key: document.s3Key,
   };
 }

@@ -12,8 +12,8 @@ services:
       - DB_NAME=command_db
       - DB_USER=command_user
       - DB_PASSWORD=${DB_PASSWORD:-local_dev_password}
-      - GRPC_URL=0.0.0.0:50051
-      - PAYMENT_GRPC_URL=${PAYMENT_GRPC_URL:-payment:50051}
+      - COMMAND_GRPC_PORT=50051
+      - GATEWAY_GRPC_URL=${GATEWAY_GRPC_URL:-gateway:50054}
       - TICKET_GRPC_URL=${TICKET_GRPC_URL:-ticket:50051}
       - ARTICLE_GRPC_URL=${ARTICLE_GRPC_URL:-article:50055}
       - GRPC_MTLS_ENABLED=${GRPC_MTLS_ENABLED:-false}

@@ -6,16 +6,16 @@ export function createReceiptUrl(paymentId: string): string {
   return createDocumentUrl('receipts', paymentId, 'receipt');
 }
 
-export function createTicketUrl(orderId: string): string {
-  return createDocumentUrl('tickets', orderId, 'ticket');
+export function createTicketUrl(commandId: string): string {
+  return createDocumentUrl('tickets', commandId, 'ticket');
 }
 
 export function isValidReceiptToken(paymentId: string, token: string): boolean {
   return isValidDocumentToken(paymentId, token, 'receipt');
 }
 
-export function isValidTicketToken(orderId: string, token: string): boolean {
-  return isValidDocumentToken(orderId, token, 'ticket');
+export function isValidTicketToken(commandId: string, token: string): boolean {
+  return isValidDocumentToken(commandId, token, 'ticket');
 }
 
 export function validateReceiptLinkConfig(): void {

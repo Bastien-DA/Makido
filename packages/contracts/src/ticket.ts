@@ -29,7 +29,7 @@ export interface CreateTicketRequest {
 export interface Ticket {
   createdAt: string;
   id: string;
-  orderId: string;
+  commandId: string;
   /** Object key of the PDF in the tickets bucket */
   s3Key: string;
 }
@@ -50,7 +50,7 @@ export interface GetTicketResponse {
 export interface CreatePaymentReceiptRequest {
   amount: number;
   currency: string;
-  orderId: string;
+  commandId: string;
   paidAt: string;
   paymentId: string;
 }
