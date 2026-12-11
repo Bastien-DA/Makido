@@ -5,8 +5,10 @@ import {
   ArticleNotFoundError,
   CatalogMismatchError,
   CommandNotFoundError,
+  CommandStatusError,
   IdempotencyConflictError,
   InvalidCommandError,
+  OutOfStockError,
   ServiceUnavailableError,
 } from '../../domain/command.errors.js';
 
@@ -21,8 +23,14 @@ export function toRpcError(error: unknown): unknown {
   ) {
     return rpcError(status.NOT_FOUND, error.message);
   }
-  if (error instanceof CatalogMismatchError) {
+  if (
+    error instanceof CatalogMismatchError ||
+    error instanceof CommandStatusError
+  ) {
     return rpcError(status.FAILED_PRECONDITION, error.message);
+  }
+  if (error instanceof OutOfStockError) {
+    return rpcError(status.RESOURCE_EXHAUSTED, error.message);
   }
   if (error instanceof IdempotencyConflictError) {
     return rpcError(status.ALREADY_EXISTS, error.message);

@@ -5,6 +5,7 @@ import {
   type CommandServiceClient,
   type CreateCommandRequest,
   type CreateCommandResponse,
+  type KitchenCommand as StoredKitchenCommand,
 } from '@makido/contracts';
 import {
   BadGatewayException,
@@ -14,6 +15,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  OnApplicationBootstrap,
   OnModuleInit,
   ServiceUnavailableException,
 } from '@nestjs/common';
@@ -22,11 +24,15 @@ import {
   firstValueFrom,
   Observable,
   ReplaySubject,
+  retry,
   Subject,
   timeout,
 } from 'rxjs';
 
-import type { CommandStatus, KitchenCommand } from '../kitchen-command.js';
+import type { KitchenCommand } from '../kitchen-command.js';
+
+const RELOAD_ATTEMPTS = 20;
+const RELOAD_DELAY_MS = 3000;
 
 export type CommandEvent =
   | {
@@ -45,11 +51,13 @@ export type CommandEvent =
     };
 
 @Injectable()
-export class CommandService implements OnModuleInit {
+export class CommandService implements OnApplicationBootstrap, OnModuleInit {
   private readonly logger = new Logger(CommandService.name);
   private GrpcCommandService!: CommandServiceClient;
   private readonly kitchenCommands$ = new Subject<KitchenCommand>();
   private readonly kitchenCommands = new Map<string, KitchenCommand>();
+  /** Short reference shown in the kitchen -> full reference known by Command */
+  private readonly fullReferences = new Map<string, string>();
   private readonly commandEvents = new Map<
     string,
     ReplaySubject<CommandEvent>
@@ -62,6 +70,46 @@ export class CommandService implements OnModuleInit {
   onModuleInit() {
     this.GrpcCommandService =
       this.grpcClient.getService<CommandServiceClient>(COMMAND_SERVICE);
+  }
+
+  /** The board lives in memory: it is rebuilt from Command after a restart */
+  onApplicationBootstrap() {
+    void this.reloadKitchen();
+  }
+
+  private async reloadKitchen(): Promise<void> {
+    try {
+      const { commands } = await firstValueFrom(
+        this.GrpcCommandService.listTodayCommands({}).pipe(
+          timeout(10_000),
+          retry({ count: RELOAD_ATTEMPTS, delay: RELOAD_DELAY_MS }),
+        ),
+      );
+      for (const command of commands) this.showInKitchen(command);
+      this.logger.log(`Kitchen reloaded: ${String(commands.length)} commands`);
+    } catch (error: unknown) {
+      this.logger.error('Kitchen reload failed', error);
+    }
+  }
+
+  private showInKitchen(stored: StoredKitchenCommand): void {
+    if (this.kitchenCommands.has(stored.shortReference)) return;
+
+    const command: KitchenCommand = {
+      reference: stored.shortReference,
+      status:
+        stored.status === 'KITCHEN_STATUS_UNSPECIFIED'
+          ? 'PREPARING'
+          : stored.status,
+      serviceMode: null,
+      items: stored.items,
+      createdAt: stored.createdAt,
+      readyAt: stored.readyAt || null,
+      collectedAt: stored.collectedAt || null,
+    };
+    this.fullReferences.set(command.reference, stored.reference);
+    this.kitchenCommands.set(command.reference, command);
+    this.kitchenCommands$.next(command);
   }
 
   getKitchenCommands(): Observable<KitchenCommand> {
@@ -87,22 +135,12 @@ export class CommandService implements OnModuleInit {
       );
   }
 
-  markKitchenCommandReady(reference: string): KitchenCommand {
-    return this.updateKitchenCommandStatus(
-      reference,
-      'PREPARING',
-      'READY',
-      'readyAt',
-    );
+  markKitchenCommandReady(reference: string): Promise<KitchenCommand> {
+    return this.updateKitchenCommandStatus(reference, 'READY');
   }
 
-  markKitchenCommandCollected(reference: string): KitchenCommand {
-    return this.updateKitchenCommandStatus(
-      reference,
-      'READY',
-      'COLLECTED',
-      'collectedAt',
-    );
+  markKitchenCommandCollected(reference: string): Promise<KitchenCommand> {
+    return this.updateKitchenCommandStatus(reference, 'COLLECTED');
   }
 
   async create(request: CreateCommandRequest): Promise<CreateCommandResponse> {
@@ -121,6 +159,12 @@ export class CommandService implements OnModuleInit {
             throw new BadRequestException('La commande est invalide.');
           case status.NOT_FOUND:
             throw new NotFoundException('Un article est introuvable.');
+          case status.RESOURCE_EXHAUSTED:
+            throw new ConflictException({
+              code: 'OUT_OF_STOCK',
+              message: 'Some articles are no longer available.',
+              statusCode: 409,
+            });
           case status.FAILED_PRECONDITION:
           case status.ALREADY_EXISTS:
             throw new ConflictException(
@@ -143,51 +187,48 @@ export class CommandService implements OnModuleInit {
       type: 'payment',
       data: { status: 'SUCCEEDED' },
     });
-    if (this.kitchenCommands.has(request.shortReference)) return;
-
-    const command: KitchenCommand = {
-      // The kitchen only shows today's commands: the short reference is unique there
-      reference: request.shortReference,
+    // The kitchen only shows today's commands: the short reference is unique there
+    this.showInKitchen({
+      ...request,
+      collectedAt: '',
+      readyAt: '',
       status: 'PREPARING',
-      serviceMode: null,
-      items: request.items,
-      createdAt: request.createdAt,
-      readyAt: null,
-      collectedAt: null,
-    };
-    this.kitchenCommands.set(command.reference, command);
-    this.kitchenCommands$.next(command);
+    });
   }
 
-  private updateKitchenCommandStatus(
+  /** Command stores the time and checks the move: the board follows its answer */
+  private async updateKitchenCommandStatus(
     reference: string,
-    expectedStatus: CommandStatus,
-    nextStatus: CommandStatus,
-    timestampField: 'readyAt' | 'collectedAt',
-  ): KitchenCommand {
+    nextStatus: 'COLLECTED' | 'READY',
+  ): Promise<KitchenCommand> {
     const command = this.kitchenCommands.get(reference);
-    if (!command) {
-      throw new NotFoundException('Commande introuvable.');
+    const fullReference = this.fullReferences.get(reference);
+    if (!command || !fullReference) {
+      throw new NotFoundException('Command not found.');
     }
+    if (command.status === nextStatus) return command;
 
-    if (command.status === nextStatus) {
-      return command;
-    }
-    if (command.status !== expectedStatus) {
-      throw new ConflictException(
-        `La commande ne peut pas passer de ${command.status} à ${nextStatus}.`,
+    try {
+      const times = await firstValueFrom(
+        this.GrpcCommandService.updateKitchenStatus({
+          reference: fullReference,
+          status: nextStatus,
+        }).pipe(timeout(10_000)),
       );
+      const updated: KitchenCommand = {
+        ...command,
+        status: nextStatus,
+        readyAt: times.readyAt || null,
+        collectedAt: times.collectedAt || null,
+      };
+      this.kitchenCommands.set(reference, updated);
+      this.kitchenCommands$.next(updated);
+
+      return updated;
+    } catch (error: unknown) {
+      this.logger.error(`Kitchen status of ${fullReference} not saved`, error);
+      throw toHttpError(error, command.status, nextStatus);
     }
-
-    const updated: KitchenCommand = {
-      ...command,
-      status: nextStatus,
-      [timestampField]: new Date().toISOString(),
-    };
-    this.kitchenCommands.set(reference, updated);
-    this.kitchenCommands$.next(updated);
-
-    return updated;
   }
 
   private getOrCreateCommandEvents(
@@ -204,5 +245,28 @@ export class CommandService implements OnModuleInit {
     }
 
     return events;
+  }
+}
+
+function toHttpError(error: unknown, from: string, to: string): Error {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? error.code
+      : undefined;
+  switch (code) {
+    case status.NOT_FOUND:
+      return new NotFoundException('Command not found.');
+    case status.FAILED_PRECONDITION:
+      return new ConflictException(
+        `The command cannot go from ${from} to ${to}.`,
+      );
+    case status.UNAVAILABLE:
+    case status.DEADLINE_EXCEEDED:
+    case undefined:
+      return new ServiceUnavailableException(
+        'The command service is unavailable.',
+      );
+    default:
+      return new BadGatewayException('The kitchen status was not saved.');
   }
 }

@@ -4,7 +4,8 @@ Adapter vers un prestataire de paiement externe (Stripe aujourd'hui).
 
 - Crée les paiements à la demande des autres services (gRPC, contrat `payment.proto`).
 - Reçoit le callback du prestataire, vérifie sa signature et met à jour le statut en base (MongoDB).
-- Notifie le MS Commande en gRPC (`PaymentConfirmed`, contrat `command.proto`) quand un paiement réussit.
+- Notifie le MS Commande en gRPC (`PaymentConfirmed`, contrat `command.proto`) quand un paiement réussit, et `PaymentFailed` quand il échoue ou expire : Commande rend alors le stock réservé.
+- `CancelPayment` (appelé par la Gateway, `POST /payments/cancel`, quand le client revient de Stripe sans payer) ferme la session Stripe Checkout puis passe le paiement en `FAILED`. Sans effet si le client a déjà payé.
 
 La requête contient `reference` (la référence de commande), `amount`, `paymentId`
 et `createdAtUtc`. Commande vérifie le montant et ne rejoue aucune étape déjà

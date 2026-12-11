@@ -12,6 +12,9 @@ export interface ArticleDto {
   allergens?: null | string[];
   customizations?: CustomizationGroupDto[] | null;
   createdAt: string;
+  stock?: number;
+  /** Units held by unpaid commands */
+  reserved?: number;
 }
 
 export interface ArticleListDto {
@@ -39,6 +42,7 @@ function toCents(euros: number): number {
 export function toArticle(dto: ArticleDto): Article {
   return {
     allergens: dto.allergens ?? [],
+    availableStock: Math.max((dto.stock ?? 0) - (dto.reserved ?? 0), 0),
     category: dto.category,
     createdAt: dto.createdAt,
     customizations: (dto.customizations ?? []).map((group) => ({

@@ -8,6 +8,7 @@ import {
   countArticles,
   EMPTY_CART,
   setLineQuantity,
+  unavailableArticleIds,
 } from './cart';
 
 const [burger] = mockArticles;
@@ -36,5 +37,31 @@ describe('cart', () => {
     const cart = addToCart(EMPTY_CART, burger);
 
     expect(setLineQuantity(cart, cart.lines[0].id, 0).lines).toEqual([]);
+  });
+});
+
+describe('unavailableArticleIds', () => {
+  const [burger, other] = mockArticles;
+
+  it('flags an article asked beyond its units left, summed over its lines', () => {
+    const cart = setLineQuantity(
+      addToCart(addToCart(EMPTY_CART, burger), other),
+      JSON.stringify([burger.id, []]),
+      2,
+    );
+    const left = new Map([
+      [burger.id, 1],
+      [other.id, 1],
+    ]);
+
+    expect(
+      unavailableArticleIds(cart, (article) => left.get(article.id) ?? 0),
+    ).toEqual(new Set([burger.id]));
+  });
+
+  it('accepts a cart within the units left', () => {
+    const cart = addToCart(EMPTY_CART, burger);
+
+    expect(unavailableArticleIds(cart, () => 1)).toEqual(new Set());
   });
 });

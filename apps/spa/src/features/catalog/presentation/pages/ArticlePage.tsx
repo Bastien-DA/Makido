@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
 
 import { formatPrice } from '@/core/utils/format-price';
+import { quantityOf } from '@/features/cart/domain/cart';
 import { useCart } from '@/features/cart/presentation/CartContext';
 import { paths } from '@/shared/paths';
 import { AsyncView } from '@/shared/ui/AsyncView';
@@ -19,6 +20,7 @@ import {
   findIncompleteGroup,
   unitPriceCents,
 } from '../../domain/customization';
+import { useAvailableStock } from '../AvailabilityContext';
 import { categoryOf } from '../categories';
 import { CustomizationGroupField } from '../components/CustomizationGroupField';
 import { useArticle } from '../hooks/use-articles';
@@ -51,7 +53,8 @@ interface ArticleCustomizationProps {
 function ArticleCustomization({
   article,
 }: Readonly<ArticleCustomizationProps>) {
-  const { add } = useCart();
+  const { add, cart } = useCart();
+  const canAdd = quantityOf(cart, article.id) < useAvailableStock()(article);
   const navigate = useNavigate();
   const [selections, setSelections] = useState(() =>
     defaultSelections(article),
@@ -70,7 +73,12 @@ function ArticleCustomization({
       }
       footer={
         <>
-          {incompleteGroup && (
+          {!canAdd && (
+            <p className="w-full text-right text-satsuma" role="alert">
+              Attention, cet article n&apos;est plus disponible
+            </p>
+          )}
+          {canAdd && incompleteGroup && (
             <p className="w-full text-right text-muted" role="status">
               À choisir : {incompleteGroup.name}
             </p>
@@ -78,7 +86,7 @@ function ArticleCustomization({
           <BackLink to={categoryPath} />
           <button
             className={buttonStyles.primary}
-            disabled={incompleteGroup !== null}
+            disabled={!canAdd || incompleteGroup !== null}
             type="button"
             onClick={() => {
               add(article, selections);

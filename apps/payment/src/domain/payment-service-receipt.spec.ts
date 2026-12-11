@@ -21,7 +21,12 @@ const payment: Payment = {
 };
 
 class MockPaymentRepository extends PaymentRepository {
-  constructor(private readonly result: Payment) {
+  finalized?: string;
+
+  constructor(
+    private readonly result: Payment,
+    private readonly pending?: Payment,
+  ) {
     super();
   }
 
@@ -34,10 +39,12 @@ class MockPaymentRepository extends PaymentRepository {
   }
 
   findPendingByCommandId(): Promise<Payment | undefined> {
-    return Promise.resolve(undefined);
+    return Promise.resolve(this.pending);
   }
 
-  finalize(): Promise<Payment> {
+  finalize(_id: string, status: string): Promise<Payment> {
+    this.finalized = status;
+
     return Promise.resolve(this.result);
   }
 
@@ -47,8 +54,19 @@ class MockPaymentRepository extends PaymentRepository {
 }
 
 class MockPaymentProvider extends PaymentProvider {
-  constructor(private readonly status: 'FAILED' | 'SUCCEEDED') {
+  canceled: string[] = [];
+
+  constructor(
+    private readonly status: 'FAILED' | 'SUCCEEDED',
+    private readonly isPaid = false,
+  ) {
     super();
+  }
+
+  cancel(externalId: string): Promise<boolean> {
+    this.canceled.push(externalId);
+
+    return Promise.resolve(!this.isPaid);
   }
 
   findRedirectUrl(): Promise<string | undefined> {
@@ -69,7 +87,11 @@ class MockPaymentProvider extends PaymentProvider {
 }
 
 class MockNotifier extends PaymentNotifier {
-  paymentSettled(): Promise<void> {
+  settled: Payment[] = [];
+
+  paymentSettled(settled: Payment): Promise<void> {
+    this.settled.push(settled);
+
     return Promise.resolve();
   }
 }
@@ -134,4 +156,58 @@ await test('does not create or send a receipt for a failed payment', async () =>
 
   assert.equal(receipts.requested, false);
   assert.equal(gateway.received, undefined);
+});
+
+function createCanceledService(pending?: Payment, isPaid = false) {
+  const failed: Payment = { ...payment, status: 'FAILED' };
+  const repository = new MockPaymentRepository(failed, pending);
+  const provider = new MockPaymentProvider('FAILED', isPaid);
+  const notifier = new MockNotifier();
+  const service = new PaymentService(
+    repository,
+    provider,
+    notifier,
+    new MockReceiptProvider(),
+    new MockGatewayNotifier(),
+  );
+
+  return { failed, notifier, provider, repository, service };
+}
+
+const pendingPayment: Payment = {
+  ...payment,
+  externalId: 'cs_open',
+  status: 'PENDING',
+};
+
+await test('a canceled payment closes the provider page and tells the command', async () => {
+  const { failed, notifier, provider, repository, service } =
+    createCanceledService(pendingPayment);
+
+  await service.cancelPayment(payment.commandId);
+
+  assert.deepEqual(provider.canceled, ['cs_open']);
+  assert.equal(repository.finalized, 'FAILED');
+  assert.deepEqual(notifier.settled, [failed]);
+});
+
+await test('a cancel after the customer paid changes nothing', async () => {
+  const { notifier, repository, service } = createCanceledService(
+    pendingPayment,
+    true,
+  );
+
+  await service.cancelPayment(payment.commandId);
+
+  assert.equal(repository.finalized, undefined);
+  assert.deepEqual(notifier.settled, []);
+});
+
+await test('a cancel without a pending payment changes nothing', async () => {
+  const { notifier, provider, service } = createCanceledService();
+
+  await service.cancelPayment(payment.commandId);
+
+  assert.deepEqual(provider.canceled, []);
+  assert.deepEqual(notifier.settled, []);
 });

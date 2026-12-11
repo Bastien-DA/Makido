@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 
+import { config } from '../config.js';
 import { commandTotal, priceLine } from './article-pricing.js';
-import { InvalidArticleError } from './article.errors.js';
+import { ArticleNotFoundError, InvalidArticleError } from './article.errors.js';
 import {
   type Article,
   ARTICLE_CATEGORIES,
@@ -19,6 +20,7 @@ import {
   type StockShortage,
 } from './article.js';
 import { ArticleRepository } from './ports/article.repository.js';
+import { AvailabilityNotifier } from './ports/availability-notifier.js';
 
 export interface CreateArticle {
   name: string;
@@ -34,7 +36,12 @@ export interface CreateArticle {
 
 @Injectable()
 export class ArticleService {
-  constructor(private readonly articles: ArticleRepository) {}
+  private readonly logger = new Logger(ArticleService.name);
+
+  constructor(
+    private readonly articles: ArticleRepository,
+    private readonly availability: AvailabilityNotifier,
+  ) {}
 
   async createArticle(request: CreateArticle): Promise<Article> {
     return this.articles.create(validateCreateArticle(request));
@@ -61,11 +68,19 @@ export class ArticleService {
   async updateStock(id: string, stock: number): Promise<Article> {
     const validId = validateId(id);
 
-    return await this.articles.updateStock(validId, validateStock(stock));
+    const article = await this.articles.updateStock(
+      validId,
+      validateStock(stock),
+    );
+    void this.notifyAvailability([article.id]);
+
+    return article;
   }
 
   async remove(id: string): Promise<void> {
-    await this.articles.remove(validateId(id));
+    const validId = validateId(id);
+    await this.articles.remove(validId);
+    void this.notifyAvailability([validId]);
   }
 
   async validateCommand(
@@ -97,30 +112,63 @@ export class ArticleService {
    * counts once; the same key twice reserves once
    */
   async reserveStock(commandKey: string, items: StockRequest[]): Promise<void> {
+    const quantities = totalQuantities(validateStockRequests(items));
     await this.articles.reserve({
-      expiresAt: new Date(Date.now() + RESERVATION_TTL_MS),
+      expiresAt: new Date(Date.now() + config.reservationTtlMinutes * 60_000),
       commandKey: validateCommandKey(commandKey),
-      quantities: totalQuantities(validateStockRequests(items)),
+      quantities,
     });
+    void this.notifyAvailability([...quantities.keys()]);
   }
 
   /** The command could not be saved: its stock is no longer held */
   async releaseStock(commandKey: string): Promise<void> {
-    await this.articles.release(validateCommandKey(commandKey));
+    const ids = await this.articles.release(validateCommandKey(commandKey));
+    void this.notifyAvailability(ids);
   }
 
   /** The command is paid: the held stock is taken off for real */
   async confirmStock(commandKey: string): Promise<void> {
-    await this.articles.confirm(validateCommandKey(commandKey));
+    const ids = await this.articles.confirm(validateCommandKey(commandKey));
+    void this.notifyAvailability(ids);
   }
 
   /** Stops holding the stock of the commands not paid in time. Returns how many */
   async releaseExpired(now = new Date()): Promise<number> {
     const keys = await this.articles.findExpired(now);
     // One by one: release locks the reservation and checks it is still held
-    for (const key of keys) await this.articles.release(key);
+    const released = new Set<string>();
+    for (const key of keys) {
+      for (const id of await this.articles.release(key)) released.add(id);
+    }
+    void this.notifyAvailability([...released]);
 
     return keys.length;
+  }
+
+  /** Read after the change: the kiosks get the units left, not a difference */
+  private async notifyAvailability(ids: string[]): Promise<void> {
+    try {
+      const articles = await Promise.all(
+        ids.map(async (articleId) => {
+          try {
+            const { reserved, stock } = await this.articles.findById(articleId);
+
+            return { articleId, availableStock: Math.max(stock - reserved, 0) };
+          } catch (error) {
+            if (error instanceof ArticleNotFoundError) {
+              return { articleId, availableStock: 0 };
+            }
+            throw error;
+          }
+        }),
+      );
+      await this.availability.changed(articles);
+    } catch (error) {
+      this.logger.warn(
+        `Availability not computed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   /** The article of every line, read once each. Throws ArticleNotFoundError */
@@ -174,8 +222,6 @@ function validateId(value: unknown): string {
   return value;
 }
 
-/** The kiosk pays within this delay, or the stock is no longer held */
-const RESERVATION_TTL_MS = 15 * 60 * 1000;
 const MAX_COMMAND_KEY_LENGTH = 200;
 
 function validateCommandKey(value: unknown): string {

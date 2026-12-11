@@ -1,14 +1,22 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 
-import type { Command, CommandRequest, NewCommand } from './command.js';
+import type {
+  Command,
+  CommandRequest,
+  KitchenStatus,
+  NewCommand,
+} from './command.js';
 import type { CatalogValidation } from './ports/article-catalog.js';
 
 import {
   CatalogMismatchError,
+  CommandStatusError,
   IdempotencyConflictError,
   InvalidCommandError,
+  OutOfStockError,
 } from './command.errors.js';
+import { kitchenStatus } from './command.js';
 import { ArticleCatalog } from './ports/article-catalog.js';
 import { CommandNotifier } from './ports/command-notifier.js';
 import { CommandRepository } from './ports/command.repository.js';
@@ -34,7 +42,18 @@ export class CommandService {
     const existing = await this.commands.findByIdempotencyKey(
       request.idempotencyKey,
     );
-    if (existing) return sameRequest(existing, requestHash);
+    if (existing) {
+      const command = sameRequest(existing, requestHash);
+      // Paying again after a failed payment: its stock was given back
+      if (!command.paymentConfirmed) {
+        await this.catalog.reserveStock(
+          command.idempotencyKey,
+          stockOf(command.items),
+        );
+      }
+
+      return command;
+    }
 
     const validation = await this.catalog.validateCommand(
       request.items,
@@ -44,10 +63,7 @@ export class CommandService {
 
     await this.catalog.reserveStock(
       request.idempotencyKey,
-      validation.items.map(({ articleId, quantity }) => ({
-        articleId,
-        quantity,
-      })),
+      stockOf(validation.items),
     );
 
     const command = await this.saveOrRelease({
@@ -76,7 +92,12 @@ export class CommandService {
   }
 
   /** Replayed by the payment service until it succeeds: every step runs once */
-  async confirmPayment(reference: string, amount: number): Promise<void> {
+  async confirmPayment(
+    reference: string,
+    amount: number,
+    paidAtUtc: string,
+  ): Promise<void> {
+    const paidAt = validateUtcTime(paidAtUtc);
     const command = await this.commands.findByReference(
       validateReference(reference),
     );
@@ -87,7 +108,7 @@ export class CommandService {
     }
 
     if (!command.paymentConfirmed) {
-      await this.commands.markPaymentConfirmed(command.id);
+      await this.commands.markPaymentConfirmed(command.id, paidAt);
 
       const isConfirmed = await this.catalog.confirmStock(
         command.idempotencyKey,
@@ -110,10 +131,26 @@ export class CommandService {
         throw error;
       }
 
-      await this.commands.markTicketSent(command.id);
+      await this.commands.markTicketSent(command.id, new Date());
     }
 
     await this.notifier.commandPaid(command);
+  }
+
+  /** Replayed by the payment service: releasing twice gives back once */
+  async paymentFailed(reference: string): Promise<void> {
+    const command = await this.commands.findByReference(
+      validateReference(reference),
+    );
+    if (command.paymentConfirmed) {
+      this.logger.warn(
+        `Failed payment ignored: command ${command.reference} is already paid`,
+      );
+
+      return;
+    }
+
+    await this.catalog.releaseStock(command.idempotencyKey);
   }
 
   async ticketAvailable(commandId: string, ticketUrl: string): Promise<void> {
@@ -124,6 +161,60 @@ export class CommandService {
 
     await this.notifier.ticketAvailable(command, ticketUrl);
   }
+
+  /** Replayed by the gateway when it gets no answer: the same move is accepted twice */
+  async updateKitchenStatus(
+    reference: string,
+    status: KitchenStatus,
+  ): Promise<Command> {
+    if (status !== 'READY' && status !== 'COLLECTED') {
+      throw new InvalidCommandError('Invalid kitchen status.');
+    }
+    const command = await this.commands.findByReference(
+      validateReference(reference),
+    );
+    if (!command.paymentConfirmed) {
+      throw new CommandStatusError(`Command ${command.reference} is not paid.`);
+    }
+
+    const current = kitchenStatus(command);
+    if (current === status) return command;
+    const expected = status === 'READY' ? 'PREPARING' : 'READY';
+    if (current !== expected) {
+      throw new CommandStatusError(
+        `Command ${command.reference} cannot go from ${current} to ${status}.`,
+      );
+    }
+
+    const at = new Date();
+    await this.commands.recordKitchenStatus(command.id, status, at);
+    const field = status === 'READY' ? 'readyAt' : 'collectedAt';
+
+    return { ...command, stats: { ...command.stats, [field]: at } };
+  }
+
+  /** The commands paid since 00:00 UTC, for the kitchen board */
+  listTodayCommands(now = new Date()): Promise<Command[]> {
+    const since = new Date(now);
+    since.setUTCHours(0, 0, 0, 0);
+
+    return this.commands.findPaidSince(since);
+  }
+}
+
+function validateUtcTime(value: unknown): Date {
+  const date = typeof value === 'string' ? new Date(value) : undefined;
+  if (!date || Number.isNaN(date.getTime())) {
+    throw new InvalidCommandError('Invalid payment time.');
+  }
+
+  return date;
+}
+
+function stockOf(
+  items: { articleId: string; quantity: number }[],
+): { articleId: string; quantity: number }[] {
+  return items.map(({ articleId, quantity }) => ({ articleId, quantity }));
 }
 
 function ensureValid(validation: CatalogValidation, totalCents: string): void {
@@ -131,9 +222,7 @@ function ensureValid(validation: CatalogValidation, totalCents: string): void {
     const names = validation.invalidItems.map(({ articleId }) =>
       articleName(validation, articleId),
     );
-    throw new CatalogMismatchError(
-      `Article out of stock: ${names.join(', ')}.`,
-    );
+    throw new OutOfStockError(`Article out of stock: ${names.join(', ')}.`);
   }
   if (validation.totalCents !== totalCents) {
     throw new CatalogMismatchError(

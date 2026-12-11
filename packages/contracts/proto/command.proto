@@ -30,7 +30,22 @@ message CustomizationGroup {
 service CommandService {
   rpc CreateCommand (CreateCommandRequest) returns (CreateCommandResponse);
   rpc PaymentConfirmed (PaymentConfirmedRequest) returns (PaymentConfirmedResponse);
+  // Sent by the payment service when a payment fails, expires or is canceled:
+  // the stock of the unpaid command is given back. Does nothing once paid
+  rpc PaymentFailed (PaymentFailedRequest) returns (PaymentFailedResponse);
   rpc TicketAvailable (TicketAvailableRequest) returns (TicketAvailableResponse);
+  // Sent by the gateway when the kitchen moves a paid command:
+  // PREPARING -> READY -> COLLECTED. FAILED_PRECONDITION for another move
+  rpc UpdateKitchenStatus (UpdateKitchenStatusRequest) returns (UpdateKitchenStatusResponse);
+  // The paid commands of the current UTC day, for the kitchen board
+  rpc ListTodayCommands (ListTodayCommandsRequest) returns (ListTodayCommandsResponse);
+}
+
+enum KitchenStatus {
+  KITCHEN_STATUS_UNSPECIFIED = 0;
+  PREPARING = 1;
+  READY = 2;
+  COLLECTED = 3;
 }
 
 message CustomizationSelection {
@@ -69,6 +84,14 @@ message PaymentConfirmedRequest {
 
 message PaymentConfirmedResponse {}
 
+message PaymentFailedRequest {
+  // The full reference, as for PaymentConfirmed
+  string reference = 1;
+  string paymentId = 2;
+}
+
+message PaymentFailedResponse {}
+
 message TicketAvailableRequest {
   string commandId = 1;
   string ticketUrl = 2;
@@ -87,3 +110,44 @@ message CreateArticleRequest {
 }
 
 message TicketAvailableResponse {}
+
+message UpdateKitchenStatusRequest {
+  string reference = 1;
+  // READY or COLLECTED
+  KitchenStatus status = 2;
+}
+
+// The times stored by the command service, empty when not reached
+message UpdateKitchenStatusResponse {
+  string readyAt = 1;
+  string collectedAt = 2;
+}
+
+message KitchenCustomization {
+  string optionName = 1;
+  uint32 quantity = 2;
+}
+
+message KitchenLine {
+  string name = 1;
+  uint32 quantity = 2;
+  repeated string ingredients = 3;
+  repeated KitchenCustomization customizations = 4;
+}
+
+message KitchenCommand {
+  string reference = 1;
+  string shortReference = 2;
+  string createdAt = 3;
+  repeated KitchenLine items = 4;
+  KitchenStatus status = 5;
+  // Empty when not reached
+  string readyAt = 6;
+  string collectedAt = 7;
+}
+
+message ListTodayCommandsRequest {}
+
+message ListTodayCommandsResponse {
+  repeated KitchenCommand commands = 1;
+}

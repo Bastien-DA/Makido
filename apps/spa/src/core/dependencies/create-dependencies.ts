@@ -40,6 +40,7 @@ export interface Dependencies {
   session: BrowserStorage<CheckoutSession>;
   kitchen: KitchenRepository;
   commands: CommandRepository;
+  payments: PaymentRepository;
 }
 
 function createRepositories(): Repositories {
@@ -78,5 +79,6 @@ export function createDependencies(): Dependencies {
     session,
     kitchen,
     commands,
+    payments,
   };
 }

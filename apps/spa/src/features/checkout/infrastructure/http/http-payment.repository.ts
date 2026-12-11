@@ -33,4 +33,8 @@ export class HttpPaymentRepository implements PaymentRepository {
 
     return { redirectUrl: redirectUrl || null };
   }
+
+  async cancel(command: Command): Promise<void> {
+    await this.http.post('/payments/cancel', { commandId: command.reference });
+  }
 }

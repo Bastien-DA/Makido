@@ -1,11 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource } from 'typeorm';
+import { DataSource, In, MoreThanOrEqual } from 'typeorm';
 
-import type { Command, NewCommand } from '../../../domain/command.js';
+import type {
+  Command,
+  CommandStats,
+  KitchenStatus,
+  NewCommand,
+} from '../../../domain/command.js';
 
 import { CommandNotFoundError } from '../../../domain/command.errors.js';
+import { NO_STATS } from '../../../domain/command.js';
 import { CommandRepository } from '../../../domain/ports/command.repository.js';
+import { CommandStatsEntity } from './command-stats.entity.js';
 import { CommandEntity } from './command.entity.js';
 
 const MAX_SHORT_REFERENCE = 999_999_999;
@@ -21,7 +28,7 @@ export class PostgresCommandRepository extends CommandRepository {
       .getRepository(CommandEntity)
       .findOneBy({ idempotencyKey: key });
 
-    return entity ? toCommand(entity) : undefined;
+    return entity ? this.withStats(entity) : undefined;
   }
 
   async createOnce(data: NewCommand): Promise<Command> {
@@ -70,7 +77,7 @@ export class PostgresCommandRepository extends CommandRepository {
       .findOneBy({ reference });
     if (!entity) throw new CommandNotFoundError(reference);
 
-    return toCommand(entity);
+    return this.withStats(entity);
   }
 
   async findById(id: string): Promise<Command> {
@@ -79,24 +86,75 @@ export class PostgresCommandRepository extends CommandRepository {
       .findOneBy({ id });
     if (!entity) throw new CommandNotFoundError(id);
 
-    return toCommand(entity);
+    return this.withStats(entity);
   }
 
-  async markPaymentConfirmed(id: string): Promise<void> {
-    await this.dataSource
+  async findPaidSince(since: Date): Promise<Command[]> {
+    const stats = await this.dataSource.getRepository(CommandStatsEntity).find({
+      order: { paidAt: 'ASC' },
+      where: { paidAt: MoreThanOrEqual(since) },
+    });
+    if (stats.length === 0) return [];
+
+    const entities = await this.dataSource
       .getRepository(CommandEntity)
-      .update(id, { paymentConfirmed: true });
+      .findBy({ id: In(stats.map(({ commandId }) => commandId)) });
+    const byId = new Map(entities.map((entity) => [entity.id, entity]));
+
+    return stats.flatMap((row) => {
+      const entity = byId.get(row.commandId);
+
+      return entity ? [toCommand(entity, row)] : [];
+    });
   }
 
-  async markTicketSent(id: string): Promise<void> {
+  async markPaymentConfirmed(id: string, paidAt: Date): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await manager
+        .getRepository(CommandEntity)
+        .update(id, { paymentConfirmed: true });
+      await manager
+        .getRepository(CommandStatsEntity)
+        .upsert({ commandId: id, paidAt }, ['commandId']);
+    });
+  }
+
+  async markTicketSent(id: string, at: Date): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      await manager
+        .getRepository(CommandEntity)
+        .update(id, { ticketSent: true });
+      await manager
+        .getRepository(CommandStatsEntity)
+        .upsert({ commandId: id, ticketSentAt: at }, ['commandId']);
+    });
+  }
+
+  async recordKitchenStatus(
+    id: string,
+    status: Exclude<KitchenStatus, 'PREPARING'>,
+    at: Date,
+  ): Promise<void> {
+    const field = status === 'READY' ? 'readyAt' : 'collectedAt';
     await this.dataSource
-      .getRepository(CommandEntity)
-      .update(id, { ticketSent: true });
+      .getRepository(CommandStatsEntity)
+      .upsert({ commandId: id, [field]: at }, ['commandId']);
+  }
+
+  private async withStats(entity: CommandEntity): Promise<Command> {
+    const stats = await this.dataSource
+      .getRepository(CommandStatsEntity)
+      .findOneBy({ commandId: entity.id });
+
+    return toCommand(entity, stats);
   }
 }
 
 // The only place that knows the database format
-function toCommand(entity: CommandEntity): Command {
+function toCommand(
+  entity: CommandEntity,
+  stats?: CommandStatsEntity | null,
+): Command {
   return {
     createdAt: entity.createdAt,
     id: entity.id,
@@ -106,7 +164,17 @@ function toCommand(entity: CommandEntity): Command {
     reference: entity.reference,
     requestHash: entity.requestHash,
     shortReference: entity.shortReference,
+    stats: stats ? toStats(stats) : NO_STATS,
     ticketSent: entity.ticketSent,
     totalCents: entity.totalCents,
+  };
+}
+
+function toStats(stats: CommandStatsEntity): CommandStats {
+  return {
+    collectedAt: stats.collectedAt,
+    paidAt: stats.paidAt,
+    readyAt: stats.readyAt,
+    ticketSentAt: stats.ticketSentAt,
   };
 }

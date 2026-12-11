@@ -26,6 +26,12 @@ export class InvalidCallbackError extends Error {
 }
 
 export abstract class PaymentProvider {
+  /**
+   * Closes the provider page so it can no longer be paid. `false` when the
+   * customer already paid: the callback will settle the payment
+   */
+  abstract cancel(externalId: string): Promise<boolean>;
+
   abstract findRedirectUrl(externalId: string): Promise<string | undefined>;
 
   abstract initiatePayment(request: PaymentRequest): Promise<InitiatedPayment>;

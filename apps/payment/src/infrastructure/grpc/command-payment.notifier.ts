@@ -39,25 +39,21 @@ export class GrpcCommandPaymentNotifier
 
   /** Throws when the command service is unreachable: the provider callback is then replayed */
   async paymentSettled(payment: Payment): Promise<void> {
-    if (payment.status !== 'SUCCEEDED') {
-      this.logger.warn(
-        `Payment ${payment.id} of command ${payment.commandId} is ${payment.status}`,
-      );
-
-      return;
-    }
-
-    try {
-      await firstValueFrom(
-        this.commandService
-          .paymentConfirmed({
+    const call =
+      payment.status === 'SUCCEEDED'
+        ? this.commandService.paymentConfirmed({
             amount: payment.amount,
             createdAtUtc: payment.updatedAt.toISOString(),
             paymentId: payment.id,
             reference: payment.commandId,
           })
-          .pipe(timeout(10_000)),
-      );
+        : this.commandService.paymentFailed({
+            paymentId: payment.id,
+            reference: payment.commandId,
+          });
+
+    try {
+      await firstValueFrom(call.pipe(timeout(10_000)));
     } catch (error) {
       if (!isFinalRefusal(error)) throw error;
       this.logger.error(

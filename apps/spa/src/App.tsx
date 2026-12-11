@@ -6,6 +6,7 @@ import { ArticlePage } from './features/catalog/presentation/pages/ArticlePage';
 import { CategoriesPage } from './features/catalog/presentation/pages/CategoriesPage';
 import { CategoryPage } from './features/catalog/presentation/pages/CategoryPage';
 import { CommandPage } from './features/checkout/presentation/pages/CommandPage';
+import { PaymentCanceledPage } from './features/checkout/presentation/pages/PaymentCanceledPage';
 import { PaymentPage } from './features/checkout/presentation/pages/PaymentPage';
 import { KitchenPage } from './features/kitchen/presentation/pages/KitchenPage';
 import { WelcomePage } from './features/welcome/presentation/WelcomePage';
@@ -44,12 +45,7 @@ export function App() {
         path="/payment/success"
         element={<Navigate to={paths.command} replace />}
       />
-      <Route
-        path="/payment/cancel"
-        element={
-          <Navigate to={paths.payment} state={{ canceled: true }} replace />
-        }
-      />
+      <Route path="/payment/cancel" element={<PaymentCanceledPage />} />
     </Routes>
   );
 }

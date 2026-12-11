@@ -50,6 +50,7 @@ const sauces: CustomizationGroup = {
 };
 
 const article: Article = {
+  availableStock: 10,
   allergens: [],
   category: 'BURGER',
   createdAt: '2026-01-01T00:00:00.000Z',

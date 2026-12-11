@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type {
   Article,
@@ -17,6 +17,10 @@ import {
 } from './article.errors.js';
 import { ArticleService, validateCustomizations } from './article.service.js';
 import { ArticleRepository } from './ports/article.repository.js';
+import {
+  type ArticleAvailability,
+  AvailabilityNotifier,
+} from './ports/availability-notifier.js';
 
 const CREATED_ID = '11111111-1111-4111-8111-111111111101';
 const UNKNOWN_ID = '11111111-1111-4111-8111-999999999999';
@@ -75,7 +79,12 @@ class InMemoryArticleRepository extends ArticleRepository {
     commandKey,
     quantities,
   }: NewReservation): Promise<void> {
-    if (this.reservations.get(commandKey)?.status === 'RESERVED') return;
+    const held = this.reservations.get(commandKey);
+    if (held?.status === 'RESERVED') {
+      held.expiresAt = expiresAt;
+
+      return;
+    }
     const articles = await this.held(quantities);
     for (const [article, quantity] of articles) {
       if (article.stock - article.reserved < quantity) {
@@ -90,27 +99,31 @@ class InMemoryArticleRepository extends ArticleRepository {
     });
   }
 
-  async release(commandKey: string): Promise<void> {
+  async release(commandKey: string): Promise<string[]> {
     const reservation = this.reservations.get(commandKey);
-    if (reservation?.status !== 'RESERVED') return;
+    if (reservation?.status !== 'RESERVED') return [];
     for (const [article, quantity] of await this.held(reservation.quantities)) {
       article.reserved -= quantity;
     }
     reservation.status = 'RELEASED';
+
+    return [...reservation.quantities.keys()];
   }
 
-  async confirm(commandKey: string): Promise<void> {
+  async confirm(commandKey: string): Promise<string[]> {
     const reservation = this.reservations.get(commandKey);
     if (!reservation) throw new ReservationNotFoundError(commandKey);
     if (reservation.status === 'RELEASED') {
       throw new ReservationExpiredError(commandKey);
     }
-    if (reservation.status === 'CONFIRMED') return;
+    if (reservation.status === 'CONFIRMED') return [];
     for (const [article, quantity] of await this.held(reservation.quantities)) {
       article.reserved -= quantity;
       article.stock -= quantity;
     }
     reservation.status = 'CONFIRMED';
+
+    return [...reservation.quantities.keys()];
   }
 
   findExpired(now: Date): Promise<string[]> {
@@ -150,11 +163,35 @@ const request = {
   ingredients: ['pain', 'steak'],
 };
 
+class FakeAvailabilityNotifier extends AvailabilityNotifier {
+  readonly sent: ArticleAvailability[][] = [];
+
+  changed(articles: ArticleAvailability[]): Promise<void> {
+    this.sent.push(articles);
+
+    return Promise.resolve();
+  }
+}
+
+/** The notification is sent in the background: lets it finish */
+function flush(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
 function setup() {
   const repository = new InMemoryArticleRepository();
+  const notifier = new FakeAvailabilityNotifier();
 
-  return { repository, service: new ArticleService(repository) };
+  return {
+    notifier,
+    repository,
+    service: new ArticleService(repository, notifier),
+  };
 }
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('ArticleService', () => {
   it('creates an article with defaults: burger, no stock, no extras', async () => {
@@ -233,7 +270,10 @@ const SAUCES = {
 };
 
 async function withArticle(stock: number): Promise<ArticleService> {
-  const service = new ArticleService(new InMemoryArticleRepository());
+  const service = new ArticleService(
+    new InMemoryArticleRepository(),
+    new FakeAvailabilityNotifier(),
+  );
   await service.createArticle({ ...request, customizations: [SAUCES], stock });
 
   return service;
@@ -330,7 +370,10 @@ describe('ArticleService.validateCommand', () => {
 
 async function withStock(stock: number) {
   const repository = new InMemoryArticleRepository();
-  const service = new ArticleService(repository);
+  const service = new ArticleService(
+    repository,
+    new FakeAvailabilityNotifier(),
+  );
   await service.createArticle({ ...request, stock });
   const shelf = () => {
     const article = repository.articles.get(CREATED_ID);
@@ -341,7 +384,9 @@ async function withStock(stock: number) {
   return { service, shelf };
 }
 
-const LATER = new Date(Date.now() + 16 * 60 * 1000);
+const MINUTE = 60 * 1000;
+// The reservation lasts 35 minutes (ARTICLE_RESERVATION_TTL_MINUTES)
+const LATER = new Date(Date.now() + 36 * MINUTE);
 const TWO = [{ articleId: CREATED_ID, quantity: 2 }];
 
 describe('ArticleService stock reservation', () => {
@@ -398,6 +443,22 @@ describe('ArticleService stock reservation', () => {
     );
   });
 
+  it('holds 35 minutes, pushed back when the same command is paid again', async () => {
+    const start = new Date('2026-01-15T12:00:00.000Z');
+    vi.useFakeTimers({ now: start });
+    const { service, shelf } = await withStock(5);
+    await service.reserveStock('retried', TWO);
+
+    vi.setSystemTime(new Date(start.getTime() + 20 * MINUTE));
+    await service.reserveStock('retried', TWO);
+    expect(shelf()).toEqual({ reserved: 2, stock: 5 });
+
+    const at = (minutes: number) =>
+      new Date(start.getTime() + minutes * MINUTE);
+    await expect(service.releaseExpired(at(36))).resolves.toBe(0);
+    await expect(service.releaseExpired(at(56))).resolves.toBe(1);
+  });
+
   it('counts the held units as unavailable when validating a command', async () => {
     const { service } = await withStock(3);
     await service.reserveStock('first', TWO);
@@ -443,5 +504,49 @@ describe('validateCustomizations', () => {
         { ...group, options: [{ ...option, additionalPrice: -1 }] },
       ]),
     ).toThrow('Option 1 of group "Portions" is invalid.');
+  });
+});
+
+async function withNotifiedArticle(stock: number) {
+  const context = setup();
+  const { id } = await context.service.createArticle({ ...request, stock });
+
+  return { ...context, id };
+}
+
+describe('ArticleService availability', () => {
+  it('sends the units left after a reservation, a release and a stock update', async () => {
+    const { id, notifier, service } = await withNotifiedArticle(2);
+
+    await service.reserveStock('key-1', [{ articleId: id, quantity: 2 }]);
+    await flush();
+    await service.releaseStock('key-1');
+    await flush();
+    await service.updateStock(id, 5);
+    await flush();
+
+    expect(notifier.sent).toEqual([
+      [{ articleId: id, availableStock: 0 }],
+      [{ articleId: id, availableStock: 2 }],
+      [{ articleId: id, availableStock: 5 }],
+    ]);
+  });
+
+  it('sends nothing for a release that held nothing', async () => {
+    const { notifier, service } = await withNotifiedArticle(2);
+
+    await service.releaseStock('unknown');
+    await flush();
+
+    expect(notifier.sent).toEqual([[]]);
+  });
+
+  it('marks a removed article unavailable', async () => {
+    const { id, notifier, service } = await withNotifiedArticle(2);
+
+    await service.remove(id);
+    await flush();
+
+    expect(notifier.sent).toEqual([[{ articleId: id, availableStock: 0 }]]);
   });
 });

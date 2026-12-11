@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { useDependencies } from '@/core/dependencies/DependenciesContext';
+import { HttpError } from '@/core/http/http-client';
 import { useCart } from '@/features/cart/presentation/CartContext';
 import { paths } from '@/shared/paths';
 
 import type { PaymentMethod } from '../../domain/payment';
 
-type PaymentState = 'error' | 'idle' | 'pending';
+type PaymentState = 'error' | 'idle' | 'out-of-stock' | 'pending';
 
 export function usePayment() {
   const { checkout } = useDependencies();
@@ -27,7 +28,11 @@ export function usePayment() {
       }
     } catch (error) {
       console.error(error);
-      setState('error');
+      setState(
+        error instanceof HttpError && error.code === 'OUT_OF_STOCK'
+          ? 'out-of-stock'
+          : 'error',
+      );
     }
   };
 

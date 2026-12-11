@@ -29,6 +29,16 @@ export class CommandNotFoundError extends Error {
   }
 }
 
+/** Not enough units left of an article: the kiosk greys it out */
+export class OutOfStockError extends Error {
+  override name = 'OutOfStockError';
+}
+
+/** The kitchen cannot move the command to this status from its current one */
+export class CommandStatusError extends Error {
+  override name = 'CommandStatusError';
+}
+
 /** The article or ticket service failed or could not be reached */
 export class ServiceUnavailableError extends Error {
   override name = 'ServiceUnavailableError';

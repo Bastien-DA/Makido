@@ -20,6 +20,17 @@ export class StripePaymentProvider extends PaymentProvider {
     maxNetworkRetries: 2,
   });
 
+  async cancel(externalId: string): Promise<boolean> {
+    const session = await this.stripe.checkout.sessions.retrieve(externalId);
+    if (session.status === 'complete') return false;
+    if (session.status === 'open') {
+      // Stripe then sends checkout.session.expired, which settles it again
+      await this.stripe.checkout.sessions.expire(externalId);
+    }
+
+    return true;
+  }
+
   async findRedirectUrl(externalId: string): Promise<string | undefined> {
     try {
       const session = await this.stripe.checkout.sessions.retrieve(externalId);

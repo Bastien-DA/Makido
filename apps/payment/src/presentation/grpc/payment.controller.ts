@@ -1,5 +1,7 @@
 import { status } from '@grpc/grpc-js';
 import {
+  type CancelPaymentRequest,
+  type CancelPaymentResponse,
   type CreatePaymentRequest,
   type CreatePaymentResponse,
   PAYMENT_SERVICE,
@@ -23,6 +25,19 @@ import { PaymentService } from '../../domain/payment.service.js';
 @Controller()
 export class PaymentController {
   constructor(private readonly service: PaymentService) {}
+
+  @GrpcMethod(PAYMENT_SERVICE, 'CancelPayment')
+  async cancelPayment({
+    commandId,
+  }: CancelPaymentRequest): Promise<CancelPaymentResponse> {
+    try {
+      await this.service.cancelPayment(commandId);
+
+      return {};
+    } catch (error) {
+      throw toRpcError(error);
+    }
+  }
 
   @GrpcMethod(PAYMENT_SERVICE, 'CreatePayment')
   async createPayment(

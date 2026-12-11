@@ -297,6 +297,7 @@ Cette organisation évite la duplication de code et garantit une cohérence tech
 | ![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat&logo=docker&logoColor=white)             | Conteneurisation des services        |
 | ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=flat&logo=postgresql&logoColor=white) | Base de données des commandes        |
 | ![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat&logo=mongodb&logoColor=white)          | Base de données des paiements        |
+| ![Stripe CLI](https://img.shields.io/badge/Stripe_CLI-635BFF?style=flat&logo=stripe&logoColor=white)     | Paiements Stripe en local            |
 
 Les versions utilisées par le monorepo sont déclarées dans `package.json` et `pnpm-workspace.yaml`.
 
@@ -407,6 +408,25 @@ docker compose down
 > [!IMPORTANT]
 > Le port gRPC `50051` est exposé pour les clients locaux. Le mot de passe de développement ne convient pas à un environnement partagé ou de production.
 
+### Paiements Stripe en local
+
+Le service Paiement reçoit les callbacks de Stripe sur
+`http://localhost:3002/callbacks/stripe`. En local, le
+[Stripe CLI](https://docs.stripe.com/stripe-cli) les relaie :
+
+```bash
+# 1. Se connecter à son compte Stripe (une seule fois)
+stripe login
+
+# 2. Relayer les événements vers le service Paiement (à laisser tourner)
+stripe listen --all-snapshot --forward-to localhost:3002/callbacks/stripe
+```
+
+`stripe listen` affiche un secret `whsec_…` : le copier dans
+`STRIPE_WEBHOOK_SECRET` du `.env`, mettre la clé `sk_test_…` du dashboard
+Stripe (Developers > API keys) dans `STRIPE_SECRET_KEY`, puis redémarrer le
+service Paiement.
+
 ### Images Docker
 
 Toutes les images sont construites depuis la racine du dépôt, avec le [Dockerfile](Dockerfile) commun. Le monorepo est compilé une seule fois : cette étape est mise en cache et partagée par toutes les images.
@@ -461,6 +481,22 @@ docker compose -f docker-compose.prod.yaml down
 La référence complète transmise au paiement est `YYYY-MM-DD-` suivie de la référence courte ; le compteur est journalier en UTC et recommence à `000000001` après `999999999`. Pour distinguer un éventuel bouclage, Paiement doit renvoyer **la référence complète et l'horodatage UTC exact** reçus dans `PaymentConfirmed`. Seul un certificat signé directement par la CA Paiement dédiée peut appeler cette méthode. Le service transmet ensuite au Ticket la date, la référence courte, les ingrédients et les personnalisations enregistrés.
 
 En cas d'échec d'un appel interservice, l'état reste enregistré et une erreur gRPC est renvoyée : l'appelant doit réessayer avec la même clé ou la même confirmation. Une clé de finalisation réutilisée avec un contenu différent est refusée. Les contrats proposés pour Paiement et Ticket imposent une clé d'idempotence ; leurs futures implémentations doivent dédupliquer leurs propres opérations. Les montants sont limités aux entiers représentables exactement par JavaScript.
+
+Le stock d'une commande non payée est rendu quand son paiement échoue, expire ou est annulé par le client (`PaymentFailed`), ou au plus tard `ARTICLE_RESERVATION_TTL_MINUTES` (35 minutes) après la réservation. Cette durée doit rester supérieure à celle d'une page Stripe (`PAYMENT_CHECKOUT_TTL_MINUTES`, 30 minutes) : un paiement arrivé après la libération ne décompterait pas le stock. Un nouvel essai de paiement de la même commande (même clé d'idempotence) réserve à nouveau le stock, ou repousse l'expiration de la réservation encore active, et renvoie `OUT_OF_STOCK` s'il n'y en a plus assez.
+
+La table `command_stats` stocke, pour chaque commande, l'heure de chaque changement de statut : `paidAt` (horodatage du paiement reçu dans `PaymentConfirmed`), `ticketSentAt`, `readyAt` et `collectedAt`. Le service d'export de statistiques la lit pour calculer par exemple le temps moyen de préparation par jour :
+
+```sql
+SELECT date_trunc('day', "paidAt") AS day,
+       avg("readyAt" - "paidAt") AS preparation,
+       avg("collectedAt" - "readyAt") AS waiting
+FROM command_stats
+WHERE "readyAt" IS NOT NULL
+GROUP BY day
+ORDER BY day;
+```
+
+La cuisine passe une commande payée de `PREPARING` à `READY`, puis à `COLLECTED`, via la Gateway qui appelle `UpdateKitchenStatus` ; tout autre passage est refusé (`FAILED_PRECONDITION`, HTTP 409). Au démarrage, la Gateway reconstruit l'écran cuisine avec `ListTodayCommands` (commandes payées depuis minuit UTC).
 
 Les tests d'intégration sont ignorés par défaut. Pour les exécuter, fournir `COMMAND_TEST_DB_PORT` pour une base PostgreSQL **jetable** locale nommée `isolated_test` (utilisateur et mot de passe `isolated_test`), et `COMMAND_TEST_CERT_DIR` pour un dossier de certificats de test. Ces tests écrivent dans la base : ne jamais les pointer vers une base partagée.
 Le dossier de test doit contenir trois CA (`server-ca.crt`, `client-ca.crt`, `payment-ca.crt`) et trois paires certificat/clé (`command`, `gateway`, `payer`). Chaque paire est signée respectivement par sa CA ; le certificat serveur `command` doit couvrir `localhost` et être utilisable comme client et serveur.
@@ -574,6 +610,8 @@ Cette organisation permet de :
 L'interface cuisine reçoit les mises à jour via Server-Sent Events (SSE).
 
 La Gateway assure l'exposition du flux SSE vers le frontend. Les modalités de transmission des événements depuis le MS Commande jusqu'à la Gateway restent à préciser.
+
+La borne écoute `GET /articles/events` : à chaque changement du stock restant d'un article (réservation, libération, paiement, mise à jour du stock, suppression), le MS Article appelle `ArticleAvailabilityChanged` sur la Gateway, qui envoie l'événement `availability` (`articleId`, `availableStock`). Un article à 0 est grisé et ne peut plus être ajouté ; un panier qui en demande plus que le stock restant ne peut pas être validé. À l'envoi de la commande, un stock insuffisant renvoie HTTP 409 avec `code: "OUT_OF_STOCK"` (gRPC `RESOURCE_EXHAUSTED`).
 
 ### Gestion des paiements
 

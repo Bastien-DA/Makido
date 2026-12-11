@@ -39,16 +39,20 @@ export class CommandController {
   }
 
   @Post(':reference/ready')
-  markReady(@Param('reference') reference: string): KitchenCommandDto {
+  async markReady(
+    @Param('reference') reference: string,
+  ): Promise<KitchenCommandDto> {
     return toKitchenCommandDto(
-      this.commandService.markKitchenCommandReady(reference),
+      await this.commandService.markKitchenCommandReady(reference),
     );
   }
 
   @Post(':reference/collected')
-  markCollected(@Param('reference') reference: string): KitchenCommandDto {
+  async markCollected(
+    @Param('reference') reference: string,
+  ): Promise<KitchenCommandDto> {
     return toKitchenCommandDto(
-      this.commandService.markKitchenCommandCollected(reference),
+      await this.commandService.markKitchenCommandCollected(reference),
     );
   }
 

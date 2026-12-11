@@ -1,6 +1,10 @@
 import type { HttpClient } from '@/core/http/http-client';
 
-import type { Article, ArticleCategory } from '../../domain/article';
+import type {
+  Article,
+  ArticleAvailability,
+  ArticleCategory,
+} from '../../domain/article';
 import type { ArticleRepository } from '../../domain/article-repository';
 
 import { type ArticleDto, type ArticleListDto, toArticle } from './article.dto';
@@ -31,5 +35,18 @@ export class HttpArticleRepository implements ArticleRepository {
     );
 
     return toArticle(article);
+  }
+
+  listenAvailability(
+    onChange: (availability: ArticleAvailability) => void,
+  ): () => void {
+    return this.http.listen({
+      events: {
+        availability: (data) => {
+          onChange(data as ArticleAvailability);
+        },
+      },
+      path: '/articles/events',
+    });
   }
 }

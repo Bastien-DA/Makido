@@ -41,6 +41,17 @@ export interface GatewayTicketAvailableRequest {
 
 export type GatewayTicketAvailableResponse = Record<string, never>;
 
+export interface ArticleAvailability {
+  articleId: string;
+  availableStock: number;
+}
+
+export interface ArticleAvailabilityChangedRequest {
+  articles: ArticleAvailability[];
+}
+
+export type ArticleAvailabilityChangedResponse = Record<string, never>;
+
 export interface GatewayServiceClient {
   paymentReceiptReady(
     request: PaymentReceiptReadyRequest,
@@ -49,4 +60,7 @@ export interface GatewayServiceClient {
   ticketAvailable(
     request: GatewayTicketAvailableRequest,
   ): Observable<GatewayTicketAvailableResponse>;
+  articleAvailabilityChanged(
+    request: ArticleAvailabilityChangedRequest,
+  ): Observable<ArticleAvailabilityChangedResponse>;
 }

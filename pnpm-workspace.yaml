@@ -13,3 +13,7 @@ allowBuilds:
   '@stripe/cli': true
   msgpackr-extract: true
   protobufjs: false
+
+# Keeps one @nestjs/microservices per app: a shared @nestjs/core must load the
+# copy the app throws RpcException from (ioredis, a peer of it, is only in ticket)
+dedupePeerDependents: false
