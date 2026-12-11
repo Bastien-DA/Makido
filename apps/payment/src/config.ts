@@ -26,7 +26,7 @@ export const config = {
     enabled: grpcMtlsEnabled(),
     privateKeyPath: process.env.GRPC_PRIVATE_KEY_PATH,
   },
-  gatewayGrpcUrl: env('GATEWAY_GRPC_URL', 'localhost:50054'),
+  gatewayGrpcUrl: env('GATEWAY_GRPC_URL', 'localhost:50055'),
   ticketGrpcUrl: env('TICKET_GRPC_URL', 'localhost:50053'),
   gatewayGrpcServerCaPath: env('GATEWAY_GRPC_SERVER_CA_PATH', ''),
   paymentGrpcPrivateKeyPath: env('PAYMENT_GRPC_PRIVATE_KEY_PATH', ''),
