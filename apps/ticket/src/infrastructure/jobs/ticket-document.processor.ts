@@ -29,7 +29,7 @@ export class TicketDocumentProcessor extends WorkerHost {
           job.data.request,
         );
         await this.callbacks.ticketAvailable({
-          commandId: job.data.request.idempotencyKey,
+          commandId: job.data.request.commandId,
           ticketUrl,
         });
 

@@ -23,7 +23,7 @@ export interface CreateTicketRequest {
   createdAtUtc: string;
   shortReference: string;
   items: TicketLine[];
-  idempotencyKey: string;
+  commandId: string;
 }
 
 export interface Ticket {

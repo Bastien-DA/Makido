@@ -32,7 +32,7 @@ export class TicketService {
   /** Repeated requests for an order reuse its stable queue job id. */
   async enqueueTicket(request: Order): Promise<AcceptedTicketJob> {
     const order = validate(request);
-    const jobId = `ticket-${order.idempotencyKey}`;
+    const jobId = `ticket-${order.commandId}`;
     await this.enqueue({ kind: 'order-ticket', request: order }, jobId);
 
     return { accepted: true, jobId };
@@ -47,14 +47,14 @@ export class TicketService {
   }
 
   async processTicketDocument(request: Order): Promise<string> {
-    const key = `${request.idempotencyKey}.pdf`;
+    const key = `${request.commandId}.pdf`;
     await this.storage.save(key, await this.renderer.render(request));
     await this.tickets.createOnce({
-      orderId: request.idempotencyKey,
+      orderId: request.commandId,
       s3Key: key,
     });
 
-    return createTicketUrl(request.idempotencyKey);
+    return createTicketUrl(request.commandId);
   }
 
   async processPaymentReceipt(request: PaymentReceipt): Promise<string> {
@@ -214,14 +214,14 @@ function validate(request: unknown): Order {
     throw new InvalidTicketError('ticket request is required');
   }
 
-  const { reference, createdAtUtc, shortReference, items, idempotencyKey } =
+  const { reference, createdAtUtc, shortReference, items, commandId } =
     request;
-  const cleanIdempotencyKey =
-    typeof idempotencyKey === 'string' ? idempotencyKey.trim() : '';
+  const cleanCommandId =
+    typeof commandId === 'string' ? commandId.trim() : '';
   // Also the object key in S3: nothing that could act as a path
-  if (!/^[\w-]+$/.test(cleanIdempotencyKey)) {
+  if (!/^[\w-]+$/.test(cleanCommandId)) {
     throw new InvalidTicketError(
-      'idempotencyKey is required and may only contain letters, digits, _ and -',
+      'commandId is required and may only contain letters, digits, _ and -',
     );
   }
 
@@ -305,7 +305,7 @@ function validate(request: unknown): Order {
     createdAtUtc,
     shortReference: shortReference.trim(),
     items: cleanItems,
-    idempotencyKey: cleanIdempotencyKey,
+    commandId: cleanCommandId,
   };
 }
 

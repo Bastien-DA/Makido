@@ -27,7 +27,7 @@ message CreateTicketRequest {
   string createdAtUtc = 2;
   string shortReference = 3;
   repeated TicketLine items = 4;
-  string idempotencyKey = 5;
+  string command_id = 5;
 }
 
 message Ticket {

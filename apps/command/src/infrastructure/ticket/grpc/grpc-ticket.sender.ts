@@ -41,8 +41,8 @@ export class GrpcTicketSender extends TicketSender implements OnModuleInit {
       createdAtUtc: command.createdAt.toISOString(),
       shortReference: command.shortReference,
       items: command.items.map((line) => toTicketLine(line)),
-      // The same command sent twice gives one ticket
-      idempotencyKey: command.id,
+      // Stable identity used for the ticket job and callback.
+      commandId: command.id,
     };
 
     try {

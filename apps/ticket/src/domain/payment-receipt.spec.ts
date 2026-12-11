@@ -146,7 +146,7 @@ await test('accepts document jobs without rendering them synchronously', async (
         customizations: [],
       },
     ],
-    idempotencyKey: 'order-identifier',
+    commandId: 'order-identifier',
   };
   const ticketResponse = await service.enqueueTicket(ticketRequest);
 
