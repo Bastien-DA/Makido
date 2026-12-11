@@ -1,0 +1,230 @@
+# Production : infrastructure + images de l'application (voir README, "Images Docker").
+#   docker compose -f docker-compose.prod.yaml up -d
+# Toutes les valeurs viennent du .env. Les adresses entre conteneurs utilisent
+# les noms des services (postgres, mongo, article...) et les ports internes des images.
+# Seul le front est publié sur la machine hôte.
+
+# mTLS gRPC, commun aux services gRPC (désactivé si GRPC_MTLS_ENABLED=false)
+x-grpc-mtls: &grpc-mtls
+  GRPC_MTLS_ENABLED: ${GRPC_MTLS_ENABLED}
+  GRPC_SERVER_CA_PATH: ${GRPC_SERVER_CA_PATH}
+  GRPC_CLIENT_CA_PATH: ${GRPC_CLIENT_CA_PATH}
+  GRPC_CERT_PATH: ${GRPC_CERT_PATH}
+  GRPC_PRIVATE_KEY_PATH: ${GRPC_PRIVATE_KEY_PATH}
+
+services:
+
+  # ---------------------------------------------------------------------------
+  #  Infrastructure (non publiée sur la machine hôte)
+  # ---------------------------------------------------------------------------
+
+  postgres:
+    image: postgres:19
+    container_name: makido-postgres
+    environment:
+      POSTGRES_USER: ${DB_ROOT_USER}
+      POSTGRES_PASSWORD: ${DB_ROOT_PASSWORD}
+      POSTGRES_DB: ${DB_ROOT}
+      # Lus par init-db/postgres/create-database.postgres.sh au premier démarrage
+      DBARTICLE_NAME: ${ARTICLE_DB_NAME}
+      DBARTICLE_USER: ${ARTICLE_DB_USER}
+      DBARTICLE_PASSWORD: ${ARTICLE_DB_PASSWORD}
+      DBCOMMAND_NAME: ${DB_NAME}
+      DBCOMMAND_USER: ${DB_USER}
+      DBCOMMAND_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./init-db/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_ROOT_USER} -d ${DB_ROOT}']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:8
+    container_name: makido-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      # Lus par init-db/mongo/create-database.mongo.sh au premier démarrage
+      TICKET_DB_NAME: ${TICKET_DB_NAME}
+      TICKET_DB_USER: ${TICKET_DB_USER}
+      TICKET_DB_PASSWORD: ${TICKET_DB_PASSWORD}
+      PAYMENT_DB_NAME: ${PAYMENT_DB_NAME}
+      PAYMENT_DB_USER: ${PAYMENT_DB_USER}
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD}
+    volumes:
+      - mongo-db:/data/db
+      - ./init-db/mongo:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.adminCommand("ping")']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  ticket-s3:
+    image: rustfs/rustfs:1.0.7
+    container_name: makido-s3
+    environment:
+      RUSTFS_ACCESS_KEY: ${AWS_ACCESS_KEY_ID}
+      RUSTFS_SECRET_KEY: ${AWS_SECRET_ACCESS_KEY}
+      RUSTFS_CONSOLE_ENABLE: 'false'
+      # The image creates the buckets of buckets.json once the server is up
+      RUSTFS_BOOTSTRAP_ENDPOINT: http://localhost:9000
+    configs:
+      - source: ticket-buckets
+        target: /etc/rustfs/bootstrap/buckets.json
+    volumes:
+      - ticket-s3:/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine
+    container_name: makido-redis
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - ticket-redis:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------
+  #  Application (images du Dockerfile, tag MAKIDO_VERSION)
+  #  Pas de container_name ni de port publié : ils empêcheraient les replicas
+  # ---------------------------------------------------------------------------
+
+  article:
+    image: makido/article:${MAKIDO_VERSION}
+    environment:
+      <<: *grpc-mtls
+      ARTICLE_GRPC_PORT: ${ARTICLE_GRPC_PORT}
+      ARTICLE_DATABASE_URL: postgres://${ARTICLE_DB_USER}:${ARTICLE_DB_PASSWORD}@postgres:5432/${ARTICLE_DB_NAME}
+      ARTICLE_RESERVATION_SWEEP_MS: ${ARTICLE_RESERVATION_SWEEP_MS}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      replicas: ${ARTICLE_REPLICAS}
+    restart: unless-stopped
+
+  command:
+    image: makido/command:${MAKIDO_VERSION}
+    environment:
+      <<: *grpc-mtls
+      GRPC_URL: 0.0.0.0:${COMMAND_GRPC_PORT}
+      HTTP_PORT: ${COMMAND_HTTP_PORT}
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      ARTICLE_GRPC_URL: article:${ARTICLE_GRPC_PORT}
+      TICKET_GRPC_URL: ticket:${TICKET_GRPC_PORT}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      replicas: ${COMMAND_REPLICAS}
+    restart: unless-stopped
+
+  gateway:
+    image: makido/gateway:${MAKIDO_VERSION}
+    environment:
+      <<: *grpc-mtls
+      PORT: ${GATEWAY_HTTP_PORT}
+      GATEWAY_GRPC_PORT: ${GATEWAY_GRPC_PORT}
+      GATEWAY_CORS_ORIGIN: ${GATEWAY_CORS_ORIGIN}
+      PAYMENT_CLIENT_CA_PATH: ${PAYMENT_CLIENT_CA_PATH}
+      ARTICLE_GRPC_URL: article:${ARTICLE_GRPC_PORT}
+      COMMAND_GRPC_URL: command:${COMMAND_GRPC_PORT}
+    deploy:
+      # Laisser à 1 : commandes cuisine et flux SSE gardés en mémoire
+      replicas: ${GATEWAY_REPLICAS}
+    restart: unless-stopped
+
+  payment:
+    image: makido/payment:${MAKIDO_VERSION}
+    environment:
+      <<: *grpc-mtls
+      PAYMENT_GRPC_PORT: ${PAYMENT_GRPC_PORT}
+      PAYMENT_HTTP_PORT: ${PAYMENT_HTTP_PORT}
+      MONGO_PAYMENT_URL: mongodb://${PAYMENT_DB_USER}:${PAYMENT_DB_PASSWORD}@mongo:27017/${PAYMENT_DB_NAME}?authSource=${PAYMENT_DB_NAME}
+      GATEWAY_GRPC_URL: gateway:${GATEWAY_GRPC_PORT}
+      TICKET_GRPC_URL: ticket:${TICKET_GRPC_PORT}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET}
+      PAYMENT_SUCCESS_URL: ${PAYMENT_SUCCESS_URL}
+      PAYMENT_CANCEL_URL: ${PAYMENT_CANCEL_URL}
+      PAYMENT_CHECKOUT_TTL_MINUTES: ${PAYMENT_CHECKOUT_TTL_MINUTES}
+      PAYMENT_WEBHOOK_URLS: ${PAYMENT_WEBHOOK_URLS}
+      GATEWAY_GRPC_SERVER_CA_PATH: ${GATEWAY_GRPC_SERVER_CA_PATH}
+      PAYMENT_GRPC_PRIVATE_KEY_PATH: ${PAYMENT_GRPC_PRIVATE_KEY_PATH}
+      PAYMENT_GRPC_CERT_PATH: ${PAYMENT_GRPC_CERT_PATH}
+    depends_on:
+      mongo:
+        condition: service_healthy
+    deploy:
+      replicas: ${PAYMENT_REPLICAS}
+    restart: unless-stopped
+
+  ticket:
+    image: makido/ticket:${MAKIDO_VERSION}
+    environment:
+      <<: *grpc-mtls
+      TICKET_GRPC_PORT: ${TICKET_GRPC_PORT}
+      TICKET_HTTP_PORT: ${TICKET_HTTP_PORT}
+      TICKET_PUBLIC_BASE_URL: ${TICKET_PUBLIC_BASE_URL}
+      TICKET_RECEIPT_TOKEN_SECRET: ${TICKET_RECEIPT_TOKEN_SECRET}
+      TICKET_RECEIPT_LINK_TTL_SECONDS: ${TICKET_RECEIPT_LINK_TTL_SECONDS}
+      MONGO_TICKET_URL: mongodb://${TICKET_DB_USER}:${TICKET_DB_PASSWORD}@mongo:27017/${TICKET_DB_NAME}?authSource=${TICKET_DB_NAME}
+      TICKET_REDIS_URL: redis://redis:6379
+      TICKET_S3_BUCKET: ${TICKET_S3_BUCKET}
+      AWS_ENDPOINT_URL_S3: http://ticket-s3:9000
+      AWS_REGION: ${AWS_REGION}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY}
+      COMMAND_GRPC_URL: command:${COMMAND_GRPC_PORT}
+      PAYMENT_GRPC_URL: payment:${PAYMENT_GRPC_PORT}
+      COMMAND_GRPC_SERVER_CA_PATH: ${COMMAND_GRPC_SERVER_CA_PATH}
+      TICKET_GRPC_CLIENT_KEY_PATH: ${TICKET_GRPC_CLIENT_KEY_PATH}
+      TICKET_GRPC_CLIENT_CERT_PATH: ${TICKET_GRPC_CLIENT_CERT_PATH}
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ticket-s3:
+        condition: service_started
+    deploy:
+      replicas: ${TICKET_REPLICAS}
+    restart: unless-stopped
+
+  front:
+    image: makido/front:${MAKIDO_VERSION}
+    ports:
+      # Seul service publié. Avec plusieurs replicas, Docker répartit les ports
+      # de la plage : FRONT_PORT peut être une plage, par exemple 8080-8081
+      - '${FRONT_PORT}:80'
+    environment:
+      GATEWAY_URL: http://gateway:${GATEWAY_HTTP_PORT}
+    depends_on:
+      - gateway
+    deploy:
+      replicas: ${FRONT_REPLICAS}
+    restart: unless-stopped
+
+configs:
+  ticket-buckets:
+    content: '["${TICKET_S3_BUCKET}"]'
+
+volumes:
+  pgdata:
+  mongo-db:
+  ticket-redis:
+  ticket-s3:

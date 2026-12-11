@@ -1,0 +1,94 @@
+services:
+
+  postgres:
+    image: postgres:19
+    container_name: makido-postgres
+    ports:
+      - '${POSTGRES_PORT}:5432'
+    environment:
+      POSTGRES_USER: ${DB_ROOT_USER}
+      POSTGRES_PASSWORD: ${DB_ROOT_PASSWORD}
+      POSTGRES_DB: ${DB_ROOT}
+      # Lus par init-db/postgres/create-database.postgres.sh au premier démarrage
+      DBARTICLE_NAME: ${ARTICLE_DB_NAME}
+      DBARTICLE_USER: ${ARTICLE_DB_USER}
+      DBARTICLE_PASSWORD: ${ARTICLE_DB_PASSWORD}
+      DBCOMMAND_NAME: ${DB_NAME}
+      DBCOMMAND_USER: ${DB_USER}
+      DBCOMMAND_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./init-db/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_ROOT_USER} -d ${DB_ROOT}']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:8
+    container_name: makido-mongo
+    ports:
+      - '${MONGO_PORT}:27017'
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      # Lus par init-db/mongo/create-database.mongo.sh au premier démarrage
+      TICKET_DB_NAME: ${TICKET_DB_NAME}
+      TICKET_DB_USER: ${TICKET_DB_USER}
+      TICKET_DB_PASSWORD: ${TICKET_DB_PASSWORD}
+      PAYMENT_DB_NAME: ${PAYMENT_DB_NAME}
+      PAYMENT_DB_USER: ${PAYMENT_DB_USER}
+      PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD}
+    volumes:
+      - mongo-db:/data/db
+      - ./init-db/mongo:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.adminCommand("ping")']
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  ticket-s3:
+    image: rustfs/rustfs:1.0.7
+    container_name: makido-s3
+    ports:
+      - '${TICKET_S3_PORT}:9000'
+      # Web console, to browse the bucket
+      - '${TICKET_S3_CONSOLE_PORT}:9001'
+    environment:
+      RUSTFS_ACCESS_KEY: ${AWS_ACCESS_KEY_ID}
+      RUSTFS_SECRET_KEY: ${AWS_SECRET_ACCESS_KEY}
+      RUSTFS_CONSOLE_ENABLE: 'true'
+      # The image creates the buckets of buckets.json once the server is up
+      RUSTFS_BOOTSTRAP_ENDPOINT: http://localhost:9000
+    configs:
+      - source: ticket-buckets
+        target: /etc/rustfs/bootstrap/buckets.json
+    volumes:
+      - ticket-s3:/data
+
+  redis:
+    image: redis:8-alpine
+    container_name: makido-redis
+    ports:
+      - '${TICKET_REDIS_PORT}:6379'
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - ticket-redis:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+configs:
+  ticket-buckets:
+    content: '["${TICKET_S3_BUCKET}"]'
+
+volumes:
+  pgdata:
+  mongo-db:
+  ticket-redis:
+  ticket-s3:

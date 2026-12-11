@@ -407,6 +407,53 @@ docker compose down
 > [!IMPORTANT]
 > Le port gRPC `50051` est exposé pour les clients locaux. Le mot de passe de développement ne convient pas à un environnement partagé ou de production.
 
+### Images Docker
+
+Toutes les images sont construites depuis la racine du dépôt, avec le [Dockerfile](Dockerfile) commun. Le monorepo est compilé une seule fois : cette étape est mise en cache et partagée par toutes les images.
+
+```bash
+# Services backend (cible "service", l'argument APP est le dossier de apps/)
+docker build -t makido/article:1.0.0 --target service --build-arg APP=article .
+docker build -t makido/command:1.0.0 --target service --build-arg APP=command .
+docker build -t makido/gateway:1.0.0 --target service --build-arg APP=gateway .
+docker build -t makido/payment:1.0.0 --target service --build-arg APP=payment .
+docker build -t makido/ticket:1.0.0 --target service --build-arg APP=ticket .
+
+# SPA servie par nginx, qui relaie aussi /api vers la Gateway (cible "front")
+docker build -t makido/front:1.0.0 --target front .
+```
+
+Le tag (`1.0.0`) doit correspondre à `MAKIDO_VERSION` dans le `.env`, que lit le Compose de production.
+
+### Production (`docker-compose.prod.yaml`)
+
+Le Compose de production lance l'infrastructure et toutes les images ci-dessus. Toutes les valeurs viennent du `.env` : les adresses entre conteneurs (`postgres`, `mongo`, `article:50055`…) sont construites par le Compose. Seul le front est publié sur la machine hôte (`FRONT_PORT`), les autres services restent sur le réseau interne.
+
+Le nombre d'instances de chaque service se règle avec les variables `*_REPLICAS` :
+
+| Variable           | Service | Remarque                                                                                   |
+| :----------------- | :------ | :----------------------------------------------------------------------------------------- |
+| `ARTICLE_REPLICAS` | Article | Sans état.                                                                                 |
+| `COMMAND_REPLICAS` | Command | Sans état. Chaque instance applique les migrations au démarrage (`IF NOT EXISTS`).         |
+| `PAYMENT_REPLICAS` | Payment | Sans état.                                                                                 |
+| `TICKET_REPLICAS`  | Ticket  | État partagé dans Redis et S3.                                                             |
+| `FRONT_REPLICAS`   | Front   | Fichiers statiques. Au-delà de 1, `FRONT_PORT` doit être une plage (ex. `8080-8081`).      |
+| `GATEWAY_REPLICAS` | Gateway | **Laisser à 1** : les commandes de la cuisine et les flux SSE sont gardés en mémoire.      |
+
+```bash
+# Démarrer
+docker compose -f docker-compose.prod.yaml up -d
+
+# Changer le nombre d'instances d'un service sans modifier le .env
+docker compose -f docker-compose.prod.yaml up -d --scale payment=3
+
+# Arrêter (les volumes et les données sont conservés)
+docker compose -f docker-compose.prod.yaml down
+```
+
+> [!NOTE]
+> Les clients gRPC gardent une seule connexion HTTP/2 vers un service : avec plusieurs instances, les appels ne sont pas forcément répartis entre elles.
+
 ### Flux gRPC de commande
 
 `FinalizeCommand` reçoit une clé d'idempotence, les articles, leurs quantités et personnalisations, et le total en centimes. Le service vérifie le catalogue et le prix, persiste un instantané de la commande, puis demande le paiement. Il retourne uniquement la référence courte à neuf chiffres. Pour les options incluses dans le prix, le client précise `includedQuantity` et le service vérifie les limites du groupe.

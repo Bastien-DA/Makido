@@ -5,7 +5,7 @@ loadEnvFile();
 // The mTLS certificate paths are not here: infrastructure/grpc/mtls.ts reads
 // them when a gRPC server or client starts (see .env.example)
 export const config = {
-  articleGrpcUrl: env('ARTICLE_GRPC_URL', 'localhost:50054'),
+  articleGrpcUrl: env('ARTICLE_GRPC_URL', 'localhost:50055'),
   database: {
     database: env('DB_NAME', 'command_db'),
     host: env('DB_HOST', 'localhost'),

@@ -19,7 +19,7 @@ export const config = {
     privateKeyPath: process.env.GRPC_PRIVATE_KEY_PATH,
   },
   httpPort: Number(env('TICKET_HTTP_PORT', '3003')),
-  mongoUrl: env('MONGO_TICKET_URL', 'mongodb://localhost:27019'),
+  mongoUrl: env('MONGO_TICKET_URL', 'mongodb://localhost:27018'),
   paymentGrpcUrl: env('PAYMENT_GRPC_URL', 'localhost:50052'),
   publicBaseUrl: env('TICKET_PUBLIC_BASE_URL', 'http://localhost:3003'),
   receiptLinkSecret: env('TICKET_RECEIPT_TOKEN_SECRET', ''),
