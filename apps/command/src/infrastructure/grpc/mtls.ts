@@ -1,10 +1,6 @@
-import { credentials, ServerCredentials } from '@grpc/grpc-js';
-import { readFileSync } from 'node:fs';
-import {
-  grpcClientCredentials,
-  grpcMtlsEnabled,
-  grpcServerCredentials,
-} from '@makido/contracts/grpc';
+import {type ServerCredentials} from '@grpc/grpc-js';
+import {readFileSync} from 'node:fs';
+import {grpcClientCredentials, grpcMtlsEnabled, grpcServerCredentials} from '@makido/contracts/grpc';
 
 export function serverCredentials(): ServerCredentials {
   return grpcServerCredentials(grpcCredentialOptions());

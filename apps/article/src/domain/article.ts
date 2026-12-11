@@ -70,7 +70,11 @@ export interface StockRequest {
   quantity: number;
 }
 
-export const RESERVATION_STATUSES = ['RESERVED', 'CONFIRMED', 'RELEASED'] as const;
+export const RESERVATION_STATUSES = [
+  'RESERVED',
+  'CONFIRMED',
+  'RELEASED',
+] as const;
 
 /**
  * RESERVED: the stock is held for the command. CONFIRMED: the command is paid.

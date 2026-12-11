@@ -101,7 +101,10 @@ class FakeCatalog extends ArticleCatalog {
   readonly confirmStock = vi.fn(confirmed);
 
   readonly validateCommand = vi.fn(
-    (items: { articleId: string }[], totalCents: string): Promise<CatalogValidation> => {
+    (
+      items: { articleId: string }[],
+      totalCents: string,
+    ): Promise<CatalogValidation> => {
       if (items.some(({ articleId }) => articleId !== BURGER_ID)) {
         return Promise.reject(new ArticleNotFoundError('Article not found'));
       }
@@ -146,7 +149,10 @@ describe('CommandService.create', () => {
     const command = await service.create(request());
     expect(command.shortReference).toBe('000000001');
     expect(command.totalCents).toBe('1500');
-    expect(command.items[0]).toMatchObject({ name: 'Classic Cheese Burger', unitPrice: 750 });
+    expect(command.items[0]).toMatchObject({
+      name: 'Classic Cheese Burger',
+      unitPrice: 750,
+    });
   });
 
   it('refuses a command the article service cannot serve from its stock', async () => {
@@ -158,7 +164,10 @@ describe('CommandService.create', () => {
     await expect(service.create(request())).rejects.toThrow(
       'Article out of stock: Classic Cheese Burger.',
     );
-    expect(catalog.validateCommand).toHaveBeenCalledWith(request().items, '1500');
+    expect(catalog.validateCommand).toHaveBeenCalledWith(
+      request().items,
+      '1500',
+    );
     expect(commands.commands).toHaveLength(0);
   });
 
@@ -181,7 +190,9 @@ describe('CommandService.create', () => {
 
   it('gives the stock back when the command cannot be saved', async () => {
     const { catalog, commands, service } = setup();
-    vi.spyOn(commands, 'createOnce').mockRejectedValueOnce(new Error('db down'));
+    vi.spyOn(commands, 'createOnce').mockRejectedValueOnce(
+      new Error('db down'),
+    );
 
     await expect(service.create(request())).rejects.toThrow('db down');
     expect(catalog.releaseStock).toHaveBeenCalledWith('key-1');
@@ -206,7 +217,9 @@ describe('CommandService.create', () => {
 
     await expect(
       service.create({ ...request(), totalCents: '1' }),
-    ).rejects.toThrow('The command total does not match the catalogue: 1500 cents.');
+    ).rejects.toThrow(
+      'The command total does not match the catalogue: 1500 cents.',
+    );
     await expect(
       service.create({
         ...request('key-2'),
@@ -255,9 +268,9 @@ describe('CommandService.confirmPayment', () => {
     const command = await service.create(request());
     tickets.send.mockRejectedValueOnce(new Error('ticket down'));
 
-    await expect(
-      service.confirmPayment(command.reference),
-    ).rejects.toThrow('ticket down');
+    await expect(service.confirmPayment(command.reference)).rejects.toThrow(
+      'ticket down',
+    );
     expect(commands.commands[0]).toMatchObject({
       paymentConfirmed: true,
       ticketSent: false,
@@ -270,8 +283,8 @@ describe('CommandService.confirmPayment', () => {
     await expect(
       service.confirmPayment('2026-01-15-000000042'),
     ).rejects.toThrow(CommandNotFoundError);
-    await expect(
-      service.confirmPayment('42'),
-    ).rejects.toThrow(InvalidCommandError);
+    await expect(service.confirmPayment('42')).rejects.toThrow(
+      InvalidCommandError,
+    );
   });
 });

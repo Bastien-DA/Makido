@@ -1,4 +1,4 @@
-import { type Command, type NewCommand } from "../command.js";
+import { type Command, type NewCommand } from '../command.js';
 
 export abstract class CommandRepository {
   /** `undefined` for a new command: an unknown key is the normal case, not an error */

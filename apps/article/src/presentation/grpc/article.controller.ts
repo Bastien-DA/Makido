@@ -53,7 +53,9 @@ export class ArticleController {
   }
 
   @GrpcMethod(ARTICLE_SERVICE, 'GetArticles')
-  async getArticles(request?: GetArticlesRequest): Promise<GetArticlesResponse> {
+  async getArticles(
+    request?: GetArticlesRequest,
+  ): Promise<GetArticlesResponse> {
     try {
       // gRPC sends an unset enum as "": empty means "all categories"
       const category: string | undefined = request?.category;

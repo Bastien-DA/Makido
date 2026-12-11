@@ -41,4 +41,4 @@ import { PaymentWebhookController } from './presentation/http/payment-webhook.co
     { provide: TicketSender, useClass: GrpcTicketSender },
   ],
 })
-export class AppModule { }
+export class AppModule {}

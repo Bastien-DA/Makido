@@ -1,14 +1,10 @@
-import { credentials, ServerCredentials, type status } from '@grpc/grpc-js';
+import {credentials, ServerCredentials, type status} from '@grpc/grpc-js';
+import {type GrpcOptions, RpcException, Transport} from '@nestjs/microservices';
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
 
-import {
-  type GrpcOptions,
-  RpcException,
-  Transport,
-} from '@nestjs/microservices';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-
-export type GrpcPackage = 'article' | 'command' | 'payment' | 'ticket';
+export type GrpcPackage =
+  'article' | 'command' | 'gateway' | 'payment' | 'ticket';
 
 const PROTO_DIR = fileURLToPath(new URL('../proto/', import.meta.url));
 

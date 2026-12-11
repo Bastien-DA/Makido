@@ -67,7 +67,11 @@ export class PostgresArticleRepository extends ArticleRepository {
     return this.findById(id);
   }
 
-  async reserve({ expiresAt, commandKey, quantities }: NewReservation): Promise<void> {
+  async reserve({
+    expiresAt,
+    commandKey,
+    quantities,
+  }: NewReservation): Promise<void> {
     await this.articles.manager.transaction(async (manager) => {
       const reservation = await lockReservation(manager, commandKey, expiresAt);
       // Already held or paid: a retry of the same command holds nothing more
@@ -79,7 +83,11 @@ export class PostgresArticleRepository extends ArticleRepository {
       await manager.update(
         StockReservationEntity,
         { commandKey },
-        { expiresAt, items: Object.fromEntries(quantities), status: 'RESERVED' },
+        {
+          expiresAt,
+          items: Object.fromEntries(quantities),
+          status: 'RESERVED',
+        },
       );
     });
   }

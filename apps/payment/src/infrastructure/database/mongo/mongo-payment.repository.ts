@@ -43,7 +43,9 @@ export class MongoPaymentRepository extends PaymentRepository {
     return toPaymentOrUndefined(await this.payments.findById(id).exec());
   }
 
-  async findPendingByCommandId(commandId: string): Promise<Payment | undefined> {
+  async findPendingByCommandId(
+    commandId: string,
+  ): Promise<Payment | undefined> {
     return toPaymentOrUndefined(
       await this.payments.findOne({ commandId, status: 'PENDING' }).exec(),
     );

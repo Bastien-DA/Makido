@@ -1,10 +1,10 @@
-import type { FinalizeCommandRequest } from '@makido/contracts';
+import type { CreateCommandRequest } from '@makido/contracts';
 
 import type { CreateCommandDto } from '../dto/create-command.dto.js';
 
 export function toFinalizeCommandRequest(
   dto: CreateCommandDto,
-): FinalizeCommandRequest {
+): CreateCommandRequest {
   return {
     idempotencyKey: dto.idempotencyKey,
     totalCents: dto.totalCents.toString(),

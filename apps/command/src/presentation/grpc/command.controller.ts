@@ -12,7 +12,7 @@ import { toRpcError } from './rpc-errors.js';
 
 @Controller()
 export class CommandController {
-  constructor(private readonly service: CommandService) { }
+  constructor(private readonly service: CommandService) {}
 
   @GrpcMethod(COMMAND_SERVICE, 'CreateCommand')
   async createCommand(
@@ -26,5 +26,4 @@ export class CommandController {
       throw toRpcError(error);
     }
   }
-
 }

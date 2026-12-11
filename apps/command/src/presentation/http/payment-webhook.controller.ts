@@ -25,7 +25,7 @@ interface PaymentSettledWebhook {
 
 @Controller('webhooks')
 export class PaymentWebhookController {
-  constructor(private readonly service: CommandService) { }
+  constructor(private readonly service: CommandService) {}
 
   @Post('payment-confirmed')
   async paymentConfirmed(@Body() data: PaymentSettledWebhook): Promise<object> {

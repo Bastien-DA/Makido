@@ -68,7 +68,9 @@ export class ArticleService {
     await this.articles.remove(validateId(id));
   }
 
-  async validateCommand(request: CommandToValidate): Promise<CommandValidation> {
+  async validateCommand(
+    request: CommandToValidate,
+  ): Promise<CommandValidation> {
     const { items } = validateCommandToValidate(request);
     const articles = await this.findAll(items);
 
@@ -135,7 +137,6 @@ export class ArticleService {
       }),
     );
   }
-
 }
 
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
@@ -210,8 +211,14 @@ function totalQuantities(items: StockRequest[]): Map<string, number> {
   return totals;
 }
 
-function validateCommandToValidate(request: CommandToValidate): CommandToValidate {
-  if (!isRecord(request) || !Array.isArray(request.items) || request.items.length === 0) {
+function validateCommandToValidate(
+  request: CommandToValidate,
+): CommandToValidate {
+  if (
+    !isRecord(request) ||
+    !Array.isArray(request.items) ||
+    request.items.length === 0
+  ) {
     throw new InvalidArticleError('At least one line is required.');
   }
   for (const line of request.items) validateLine(line);
@@ -346,7 +353,8 @@ function stockShortages(
   }
 
   return [...byArticle.values()].filter(
-    ({ availableStock, requestedQuantity }) => requestedQuantity > availableStock,
+    ({ availableStock, requestedQuantity }) =>
+      requestedQuantity > availableStock,
   );
 }
 
@@ -497,7 +505,9 @@ function isNonNegativeNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
 
-function isBlank(value: null | string | undefined): value is '' | null | undefined {
+function isBlank(
+  value: null | string | undefined,
+): value is '' | null | undefined {
   return ['', null, undefined].includes(value);
 }
 

@@ -27,8 +27,12 @@ import {
 import { ARTICLE_GRPC_CLIENT } from '../../grpc/grpc-clients.js';
 
 interface ArticleGrpcService {
-  validateCommand(request: ValidateCommandRequest): Observable<ValidateCommandResponse>;
-  reserveStock(request: ReserveStockRequest): Observable<StockReservationResponse>;
+  validateCommand(
+    request: ValidateCommandRequest,
+  ): Observable<ValidateCommandResponse>;
+  reserveStock(
+    request: ReserveStockRequest,
+  ): Observable<StockReservationResponse>;
   releaseStock(
     request: StockReservationRequest,
   ): Observable<StockReservationResponse>;
@@ -43,7 +47,9 @@ const TIMEOUT_MS = 5000;
 export class GrpcArticleCatalog extends ArticleCatalog implements OnModuleInit {
   private articleService!: ArticleGrpcService;
 
-  constructor(@Inject(ARTICLE_GRPC_CLIENT) private readonly client: ClientGrpc) {
+  constructor(
+    @Inject(ARTICLE_GRPC_CLIENT) private readonly client: ClientGrpc,
+  ) {
     super();
   }
 
@@ -67,7 +73,10 @@ export class GrpcArticleCatalog extends ArticleCatalog implements OnModuleInit {
     }
   }
 
-  async reserveStock(commandKey: string, items: StockQuantity[]): Promise<void> {
+  async reserveStock(
+    commandKey: string,
+    items: StockQuantity[],
+  ): Promise<void> {
     await this.call(this.articleService.reserveStock({ items, commandKey }));
   }
 
@@ -113,10 +122,14 @@ function grpcFields(error: unknown): { code?: number; details: string } {
   if (typeof error !== 'object' || error === null) {
     return { details: String(error) };
   }
-  const code = 'code' in error && typeof error.code === 'number' ? error.code : undefined;
+  const code =
+    'code' in error && typeof error.code === 'number' ? error.code : undefined;
   if ('details' in error && typeof error.details === 'string') {
     return { code, details: error.details };
   }
 
-  return { code, details: error instanceof Error ? error.message : 'unknown error' };
+  return {
+    code,
+    details: error instanceof Error ? error.message : 'unknown error',
+  };
 }

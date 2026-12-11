@@ -1,8 +1,6 @@
 import type {
-  FinalizeCommandRequest,
-  FinalizeCommandResponse,
-  RequestedCustomization,
-  RequestedLine,
+  CreateCommandRequest,
+  CreateCommandResponse,
 } from '@makido/contracts';
 import {
   Body,
@@ -46,7 +44,7 @@ export class CommandController {
   }
 
   @Post()
-  create(@Body() body: CreateCommandDto): Promise<FinalizeCommandResponse> {
+  create(@Body() body: CreateCommandDto): Promise<CreateCommandResponse> {
     return this.commandService.create(toFinalizeCommandRequest(body));
   }
 
@@ -65,7 +63,7 @@ export class CommandController {
   }
 
   @GrpcMethod('CommandService', 'ReadyToCook')
-  readyToCook(_data: FinalizeCommandRequest) {
+  readyToCook(_data: CreateCommandRequest) {
     return this.commandService.readyToCook(this.createKitchenCommand());
   }
 

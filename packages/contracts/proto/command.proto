@@ -2,6 +2,31 @@ syntax = "proto3";
 
 package command;
 
+enum ArticleCategory {
+  BURGER = 0;
+  MENU = 1;
+  SIDE = 2;
+  DRINK = 3;
+  DESSERT = 4;
+  SAUCE = 5;
+}
+
+message CustomizationOption {
+  string id = 1;
+  string name = 2;
+  double additionalPrice = 3;
+}
+
+message CustomizationGroup {
+  string id = 1;
+  string name = 2;
+  uint32 minSelections = 3;
+  uint32 maxSelections = 4;
+  uint32 includedSelections = 5;
+  repeated CustomizationOption options = 6;
+}
+
+
 service CommandService {
   rpc CreateCommand (CreateCommandRequest) returns (CreateCommandResponse);
   rpc PaymentConfirmed (PaymentConfirmedRequest) returns (PaymentConfirmedResponse);
@@ -41,7 +66,7 @@ message PaymentConfirmedResponse {}
 message TicketAvailableRequest {
   string reference = 1;
   string ticketId = 2;
-  string ticket_url = 2;
+  string ticketUrl = 3;
 }
 
 message TicketReadyResponse {}

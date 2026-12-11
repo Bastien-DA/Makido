@@ -23,7 +23,7 @@ export class MockOrderRepository implements OrderRepository {
     onEvent: (event: OrderEvent) => void,
   ): () => void {
     const payment = setTimeout(() => {
-      onEvent('PAYMENT_SUCCEEDED');
+      onEvent('PAYMENT_PENDING');
     }, 2000);
     const ticket = setTimeout(() => {
       onEvent('TICKET_READY');

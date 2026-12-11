@@ -5,7 +5,9 @@ export abstract class PaymentRepository {
 
   abstract findById(id: string): Promise<Payment | undefined>;
 
-  abstract findPendingByCommandId(commandId: string): Promise<Payment | undefined>;
+  abstract findPendingByCommandId(
+    commandId: string,
+  ): Promise<Payment | undefined>;
 
   abstract finalize(
     id: string,

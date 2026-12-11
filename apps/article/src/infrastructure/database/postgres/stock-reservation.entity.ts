@@ -16,7 +16,11 @@ export class StockReservationEntity {
   @Column({ type: 'jsonb' })
   items!: Record<string, number>;
 
-  @Column({ enum: RESERVATION_STATUSES, type: 'enum', enumName: 'stock_reservations_status_enum' })
+  @Column({
+    enum: RESERVATION_STATUSES,
+    type: 'enum',
+    enumName: 'stock_reservations_status_enum',
+  })
   status!: ReservationStatus;
 
   @Column({ name: 'expires_at', type: 'timestamptz' })

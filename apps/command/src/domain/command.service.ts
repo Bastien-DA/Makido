@@ -21,8 +21,7 @@ export class CommandService {
     private readonly commands: CommandRepository,
     private readonly catalog: ArticleCatalog,
     private readonly tickets: TicketSender,
-  ) { }
-
+  ) {}
 
   async create(request: CommandRequest): Promise<Command> {
     validateCommandRequest(request);
@@ -43,7 +42,10 @@ export class CommandService {
 
     await this.catalog.reserveStock(
       request.idempotencyKey,
-      validation.items.map(({ articleId, quantity }) => ({ articleId, quantity })),
+      validation.items.map(({ articleId, quantity }) => ({
+        articleId,
+        quantity,
+      })),
     );
 
     const command = await this.saveOrRelease({
@@ -80,7 +82,9 @@ export class CommandService {
 
     const isConfirmed = await this.catalog.confirmStock(command.idempotencyKey);
     if (!isConfirmed) {
-      this.logger.warn(`Command ${command.id} paid without a stock reservation`);
+      this.logger.warn(
+        `Command ${command.id} paid without a stock reservation`,
+      );
     }
 
     try {
@@ -95,7 +99,6 @@ export class CommandService {
 
     await this.commands.markTicketSent(command.id);
   }
-
 }
 
 function ensureValid(validation: CatalogValidation, totalCents: string): void {
@@ -103,7 +106,9 @@ function ensureValid(validation: CatalogValidation, totalCents: string): void {
     const names = validation.invalidItems.map(({ articleId }) =>
       articleName(validation, articleId),
     );
-    throw new CatalogMismatchError(`Article out of stock: ${names.join(', ')}.`);
+    throw new CatalogMismatchError(
+      `Article out of stock: ${names.join(', ')}.`,
+    );
   }
   if (validation.totalCents !== totalCents) {
     throw new CatalogMismatchError(
@@ -172,4 +177,3 @@ function isIdempotencyKey(value: unknown): value is string {
 function isCents(value: unknown): value is string {
   return typeof value === 'string' && CENTS.test(value);
 }
-

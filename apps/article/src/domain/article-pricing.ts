@@ -1,8 +1,4 @@
-import type {
-  Article,
-  PricedLine,
-  SelectedCustomization,
-} from './article.js';
+import type { Article, PricedLine, SelectedCustomization } from './article.js';
 
 /**
  * Prices a line already validated by ArticleService, in cents. Only the

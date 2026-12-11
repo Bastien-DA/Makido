@@ -1,14 +1,10 @@
-import {
-  registerDecorator,
-  ValidationArguments,
-  ValidationOptions,
-} from 'class-validator';
+import {registerDecorator, ValidationArguments, ValidationOptions,} from 'class-validator';
 
 export function IsGreaterOrEqualTo(
   property: string,
   validationOptions?: ValidationOptions,
 ) {
-  return function (object: Object, propertyName: string) {
+  return function (object: object, propertyName: string) {
     registerDecorator({
       name: 'isGreaterOrEqualTo',
       target: object.constructor,

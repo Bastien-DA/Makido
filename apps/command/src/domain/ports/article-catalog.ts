@@ -42,7 +42,10 @@ export abstract class ArticleCatalog {
    * time, the stock is no longer held.
    * Throws CatalogMismatchError when an article lacks stock
    */
-  abstract reserveStock(commandKey: string, items: StockQuantity[]): Promise<void>;
+  abstract reserveStock(
+    commandKey: string,
+    items: StockQuantity[],
+  ): Promise<void>;
 
   /** The command could not be saved: its stock is no longer held */
   abstract releaseStock(commandKey: string): Promise<void>;

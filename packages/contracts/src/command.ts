@@ -17,40 +17,25 @@ export interface CreateCommandResponse {
 export interface PaymentConfirmedRequest {
   reference: string;
   createdAtUtc: string;
-export interface TicketReadyRequest {
-  orderId: string;
-  ticketUrl: string;
-}
-
-export type TicketReadyResponse = Record<string, never>;
-
-export interface FindArticleByIdRequest {
-  id: string;
 }
 
 export type PaymentConfirmedResponse = Record<string, never>;
 
 export interface TicketAvailableRequest {
-  reference: string;
-  ticketId: string;
+  commandId: string;
+  ticketUrl: string;
 }
 
 export type TicketAvailableResponse = Record<string, never>;
 
 export interface CommandServiceClient {
-  createCommand(request: CreateCommandRequest): Observable<CreateCommandResponse>;
+  createCommand(
+    request: CreateCommandRequest,
+  ): Observable<CreateCommandResponse>;
   paymentConfirmed(
     request: PaymentConfirmedRequest,
   ): Observable<PaymentConfirmedResponse>;
   ticketAvailable(
     request: TicketAvailableRequest,
   ): Observable<TicketAvailableResponse>;
-  getArticles(request: GetArticlesRequest): Observable<GetArticlesResponse>;
-  findArticleById(request: FindArticleByIdRequest): Observable<Article>;
-  updateArticleAvailability(
-    request: UpdateArticleAvailabilityRequest,
-  ): Observable<Article>;
-  removeArticle(
-    request: FindArticleByIdRequest,
-  ): Observable<RemoveArticleResponse>;
 }

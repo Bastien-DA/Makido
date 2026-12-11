@@ -63,10 +63,18 @@ class InMemoryArticleRepository extends ArticleRepository {
 
   readonly reservations = new Map<
     string,
-    { expiresAt: Date; quantities: Map<string, number>; status: ReservationStatus }
+    {
+      expiresAt: Date;
+      quantities: Map<string, number>;
+      status: ReservationStatus;
+    }
   >();
 
-  async reserve({ expiresAt, commandKey, quantities }: NewReservation): Promise<void> {
+  async reserve({
+    expiresAt,
+    commandKey,
+    quantities,
+  }: NewReservation): Promise<void> {
     if (this.reservations.get(commandKey)?.status === 'RESERVED') return;
     const articles = await this.held(quantities);
     for (const [article, quantity] of articles) {
@@ -75,7 +83,11 @@ class InMemoryArticleRepository extends ArticleRepository {
       }
     }
     for (const [article, quantity] of articles) article.reserved += quantity;
-    this.reservations.set(commandKey, { expiresAt, quantities, status: 'RESERVED' });
+    this.reservations.set(commandKey, {
+      expiresAt,
+      quantities,
+      status: 'RESERVED',
+    });
   }
 
   async release(commandKey: string): Promise<void> {
@@ -104,17 +116,22 @@ class InMemoryArticleRepository extends ArticleRepository {
   findExpired(now: Date): Promise<string[]> {
     return Promise.resolve(
       [...this.reservations]
-        .filter(([, { expiresAt, status }]) => status === 'RESERVED' && expiresAt < now)
+        .filter(
+          ([, { expiresAt, status }]) =>
+            status === 'RESERVED' && expiresAt < now,
+        )
         .map(([key]) => key),
     );
   }
 
   private held(quantities: Map<string, number>): Promise<[Article, number][]> {
     return Promise.all(
-      [...quantities].map(async ([id, quantity]): Promise<[Article, number]> => [
-        await this.get(id),
-        quantity,
-      ]),
+      [...quantities].map(
+        async ([id, quantity]): Promise<[Article, number]> => [
+          await this.get(id),
+          quantity,
+        ],
+      ),
     );
   }
 
@@ -243,7 +260,12 @@ describe('ArticleService.validateCommand', () => {
         {
           articleId: CREATED_ID,
           customizations: [
-            { groupName: 'Sauces', includedQuantity: 1, optionName: 'Ketchup', quantity: 2 },
+            {
+              groupName: 'Sauces',
+              includedQuantity: 1,
+              optionName: 'Ketchup',
+              quantity: 2,
+            },
           ],
           ingredients: ['pain', 'steak'],
           name: 'Classic',
@@ -275,12 +297,12 @@ describe('ArticleService.validateCommand', () => {
       items: [line(1, customizations)],
     });
 
-    await expect(service.validateCommand(command([ketchup(2, 0)]))).rejects.toThrow(
-      'Invalid selection for "Sauces".',
-    );
-    await expect(service.validateCommand(command([ketchup(4, 1)]))).rejects.toThrow(
-      'Invalid selection for "Sauces".',
-    );
+    await expect(
+      service.validateCommand(command([ketchup(2, 0)])),
+    ).rejects.toThrow('Invalid selection for "Sauces".');
+    await expect(
+      service.validateCommand(command([ketchup(4, 1)])),
+    ).rejects.toThrow('Invalid selection for "Sauces".');
     await expect(
       service.validateCommand(command([{ ...ketchup(1, 1), optionId: 'eel' }])),
     ).rejects.toThrow('Unknown option "eel"');
@@ -297,12 +319,12 @@ describe('ArticleService.validateCommand', () => {
         items: [{ ...line(1), articleId: UNKNOWN_ID }],
       }),
     ).rejects.toThrow(ArticleNotFoundError);
-    await expect(
-      service.validateCommand({ items: [] }),
-    ).rejects.toThrow(InvalidArticleError);
-    await expect(
-      service.validateCommand({ items: [line(0)] }),
-    ).rejects.toThrow(InvalidArticleError);
+    await expect(service.validateCommand({ items: [] })).rejects.toThrow(
+      InvalidArticleError,
+    );
+    await expect(service.validateCommand({ items: [line(0)] })).rejects.toThrow(
+      InvalidArticleError,
+    );
   });
 });
 
@@ -343,7 +365,9 @@ describe('ArticleService stock reservation', () => {
       OutOfStockError,
     );
     expect(shelf()).toEqual({ reserved: 2, stock: 3 });
-    await expect(service.reserveStock('', [])).rejects.toThrow(InvalidArticleError);
+    await expect(service.reserveStock('', [])).rejects.toThrow(
+      InvalidArticleError,
+    );
   });
 
   it('takes the stock off for real once paid, and never gives it back then', async () => {
@@ -407,9 +431,7 @@ describe('validateCustomizations', () => {
       validateCustomizations([
         { ...group, minSelections: 3, maxSelections: 1 },
       ]),
-    ).toThrow(
-      'The selection limits of group "Portions" are invalid.',
-    );
+    ).toThrow('The selection limits of group "Portions" are invalid.');
   });
 
   it('rejects duplicate option identifiers and negative prices', () => {

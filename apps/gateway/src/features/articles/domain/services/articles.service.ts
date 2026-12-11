@@ -1,4 +1,5 @@
 import {
+  Article,
   ARTICLE_SERVICE,
   type ArticleServiceClient,
   type GetArticlesRequest,
@@ -10,22 +11,22 @@ import { firstValueFrom } from 'rxjs';
 
 @Injectable()
 export class ArticlesService implements OnModuleInit {
-  private articleService!: ArticleServiceClient;
+  private grpcArticleService!: ArticleServiceClient;
 
   constructor(
     @Inject('ARTICLE_SERVICE') private readonly grpcClient: ClientGrpc,
   ) {}
 
   onModuleInit() {
-    this.articleService =
+    this.grpcArticleService =
       this.grpcClient.getService<ArticleServiceClient>(ARTICLE_SERVICE);
   }
 
   getArticles(request: GetArticlesRequest): Promise<GetArticlesResponse> {
-    return firstValueFrom(this.articleService.getArticles(request));
+    return firstValueFrom(this.grpcArticleService.getArticles(request));
   }
 
-  getArticleById(id: string): Promise<GetArticlesResponse> {
-    return firstValueFrom(this.grpcCommandService.getArticles({}));
+  getArticleById(id: string): Promise<Article> {
+    return firstValueFrom(this.grpcArticleService.findArticleById({ id: id }));
   }
 }

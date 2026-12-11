@@ -1,7 +1,5 @@
 import { grpcOptions, grpcServerCredentials } from '@makido/contracts/grpc';
 import { NestFactory } from '@nestjs/core';
-import { existsSync } from 'node:fs';
-import { loadEnvFile } from 'node:process';
 
 import { AppModule } from './app.module.js';
 import { config } from './config.js';
@@ -17,5 +15,4 @@ const app = await NestFactory.createMicroservice(AppModule, {
 });
 app.enableShutdownHooks();
 
-await app.startAllMicroservices();
-await app.listen(config.httpPort);
+await app.listen();

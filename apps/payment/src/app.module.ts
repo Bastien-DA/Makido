@@ -17,7 +17,6 @@ import {
 import { GrpcGatewayReceiptNotifier } from './infrastructure/grpc/gateway-receipt.notifier.js';
 import { PaymentGrpcClientsModule } from './infrastructure/grpc/payment-grpc-clients.module.js';
 import { TicketPaymentReceiptProvider } from './infrastructure/grpc/ticket-payment-receipt.provider.js';
-import { WebhookPaymentNotifier } from './infrastructure/notifier/webhook/webhook-payment.notifier.js';
 import { StripePaymentProvider } from './infrastructure/provider/stripe/stripe-payment.provider.js';
 import { PaymentController } from './presentation/grpc/payment.controller.js';
 import { StripeCallbackController } from './presentation/http/stripe-callback.controller.js';

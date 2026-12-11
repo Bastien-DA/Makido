@@ -155,9 +155,19 @@ export interface ArticleServiceClient {
   findArticleById(request: FindArticleByIdRequest): Observable<Article>;
   getArticles(request: GetArticlesRequest): Observable<GetArticlesResponse>;
   updateArticleStock(request: UpdateArticleStockRequest): Observable<Article>;
-  removeArticle(request: RemoveArticleRequest): Observable<RemoveArticleResponse>;
-  validateCommand(request: ValidateCommandRequest): Observable<ValidateCommandResponse>;
-  reserveStock(request: ReserveStockRequest): Observable<StockReservationResponse>;
-  releaseStock(request: StockReservationRequest): Observable<StockReservationResponse>;
-  confirmStock(request: StockReservationRequest): Observable<StockReservationResponse>;
+  removeArticle(
+    request: RemoveArticleRequest,
+  ): Observable<RemoveArticleResponse>;
+  validateCommand(
+    request: ValidateCommandRequest,
+  ): Observable<ValidateCommandResponse>;
+  reserveStock(
+    request: ReserveStockRequest,
+  ): Observable<StockReservationResponse>;
+  releaseStock(
+    request: StockReservationRequest,
+  ): Observable<StockReservationResponse>;
+  confirmStock(
+    request: StockReservationRequest,
+  ): Observable<StockReservationResponse>;
 }
